@@ -3,41 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Создание современных сайтов под ваши задачи. Выберите направление и оставьте заявку.">
-<title>ВЕБФОРМА — сайты под вашу идею</title>
+<title>ВЕБ/ФОРМА — Создание сайтов</title>
 <style>
-:root{--bg:#0b0d12;--panel:#131722;--muted:#9ba4b5;--text:#f4f6fb;--lime:#c8ff55;--line:rgba(255,255,255,.1);--violet:#8e7bff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}
-header{height:82px;display:flex;align-items:center;border-bottom:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;width:100%}.logo{font-weight:900;letter-spacing:-1.5px;font-size:23px}.logo span{color:var(--lime)}.navlinks{display:flex;gap:30px;color:#c3c9d4;font-size:14px}.navlinks a:hover{color:var(--lime)}.navbtn,.primary{background:var(--lime);color:#10130b;padding:13px 19px;border-radius:12px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer}
-.hero{padding:90px 0 76px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:480px;height:480px;border-radius:50%;background:var(--violet);filter:blur(150px);opacity:.16;right:-130px;top:-130px;pointer-events:none}.eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--lime);font-size:12px;text-transform:uppercase;letter-spacing:2px;font-weight:800}.dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 15px var(--lime)}h1{font-size:clamp(44px,7vw,82px);line-height:.98;letter-spacing:-5px;max-width:850px;margin:24px 0}h1 em{font-style:normal;color:var(--lime)}.hero p{font-size:18px;line-height:1.65;color:var(--muted);max-width:570px;margin:0 0 30px}.hero-actions{display:flex;gap:13px;flex-wrap:wrap}.secondary{border:1px solid var(--line);padding:13px 19px;border-radius:12px;font-weight:700;font-size:14px}.secondary:hover{border-color:var(--lime)}.stats{display:flex;gap:45px;margin-top:64px;flex-wrap:wrap}.stat strong{display:block;font-size:24px}.stat span{font-size:12px;color:var(--muted)}
-section{padding:76px 0}.section-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:30px}.kicker{color:var(--lime);font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:800}.section-head h2{font-size:clamp(30px,4vw,46px);letter-spacing:-2px;margin:10px 0 0}.section-head p{max-width:390px;color:var(--muted);line-height:1.6;margin:0}.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;transition:.25s}.card:hover{transform:translateY(-5px);border-color:rgba(200,255,85,.5)}.preview{height:220px;border-radius:13px;overflow:hidden;position:relative;padding:17px;background:#202638}.preview .browser{height:16px;display:flex;gap:5px}.browser i{width:6px;height:6px;background:#8790a0;border-radius:50%}.mock{height:160px;margin-top:13px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center}.mock b{font-size:clamp(18px,3vw,27px);letter-spacing:-1px}.mock small{font-size:10px;opacity:.7}.mock .pill{padding:7px 12px;border-radius:20px;font-size:9px;background:rgba(255,255,255,.18)}.one .mock{background:linear-gradient(135deg,#d9f0e2,#7ebc9e);color:#14271d}.two .mock{background:linear-gradient(135deg,#e7b3ff,#7654c8);color:#1b1030}.three .mock{background:linear-gradient(135deg,#f9d38c,#ef855b);color:#3a2016}.four .mock{background:linear-gradient(135deg,#a9d8ff,#4779b5);color:#10263d}.card-info{display:flex;justify-content:space-between;gap:12px;align-items:start;padding:17px 3px 4px}.card-info h3{margin:0 0 6px;font-size:19px}.card-info p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.tag{font-size:11px;color:var(--lime);border:1px solid rgba(200,255,85,.28);padding:7px 9px;border-radius:8px;white-space:nowrap}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.step{padding:24px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#151a25,#10131b)}.num{color:var(--lime);font-weight:900;font-size:13px}.step h3{font-size:19px;margin:22px 0 9px}.step p{font-size:14px;line-height:1.6;color:var(--muted);margin:0}
-.order{background:linear-gradient(135deg,#171d2a,#11151f);border:1px solid var(--line);border-radius:24px;padding:clamp(22px,5vw,48px);display:grid;grid-template-columns:.9fr 1.1fr;gap:45px}.order h2{font-size:clamp(32px,4vw,48px);letter-spacing:-2px;margin:12px 0}.order-copy p{color:var(--muted);line-height:1.65}.hint{font-size:12px;color:var(--muted);margin-top:24px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:8px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:#c3c9d4}.field input,.field select,.field textarea{width:100%;background:#0d1119;border:1px solid var(--line);border-radius:10px;padding:13px;color:var(--text);font:inherit;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--lime)}.field textarea{min-height:100px;resize:vertical}.formgrid button{grid-column:1/-1;margin-top:5px}.notice{font-size:12px;color:var(--muted);line-height:1.5;grid-column:1/-1;margin:0}.form-status{grid-column:1/-1;color:var(--lime);font-size:13px;min-height:18px}
-footer{padding:30px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-@media(max-width:760px){.navlinks{display:none}.hero{padding:65px 0 55px}h1{letter-spacing:-3px}.section-head{display:block}.section-head p{margin-top:14px}.cards{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.order{grid-template-columns:1fr;gap:25px}.stats{gap:25px}.preview{height:195px}}
-@media(max-width:460px){.wrap{width:min(100% - 28px,1160px)}.formgrid{grid-template-columns:1fr}.field.full,.formgrid button,.notice,.form-status{grid-column:1}.navbtn{padding:11px 13px}.hero p{font-size:16px}}
+*{box-sizing:border-box}
+body{margin:0;background:#10110f;color:#f5f5f0;font-family:Arial,sans-serif}
+header{padding:25px 8%;border-bottom:1px solid #30312c}
+.logo{font-size:25px;font-weight:900;color:#c5ff50}
+main{max-width:850px;margin:75px auto;padding:25px}
+h1{font-size:clamp(38px,7vw,65px);margin:0 0 15px}
+h1 span{color:#c5ff50}
+p{color:#aaa;line-height:1.6}
+form{margin-top:35px;background:#1a1b18;padding:28px;border-radius:18px}
+label{display:block;margin:20px 0 9px}
+input,select,textarea{width:100%;padding:16px;background:#10110f;border:1px solid #41423c;border-radius:9px;color:white;font-size:16px}
+textarea{min-height:120px;resize:vertical}
+button{width:100%;margin-top:25px;padding:17px;border:0;border-radius:9px;background:#c5ff50;color:#111;font-size:17px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+#status{margin-top:18px}
+footer{text-align:center;color:#777;padding:35px}
 </style>
 </head>
 <body>
-<header><div class="wrap nav"><a class="logo" href="#">ВЕБ<span>/</span>ФОРМА</a><nav class="navlinks"><a href="#examples">Примеры</a><a href="#process">Как работаем</a><a href="#order">Заказать</a></nav><a class="navbtn" href="#order">Оставить заявку ↗</a></div></header>
+<header><div class="logo">ВЕБ/ФОРМА.</div></header>
 <main>
-<section class="hero"><div class="wrap"><div class="eyebrow"><span class="dot"></span> Сайты под твою идею</div><h1>Твоя идея.<br><em>Твой сайт.</em> Твой стиль.</h1><p>Создам сайт, который выделит твой проект в интернете. Расскажи, что тебе нужно — обсудим идею, дизайн и стоимость лично.</p><div class="hero-actions"><a class="primary" href="#order">Обсудить проект ↗</a><a class="secondary" href="#examples">Посмотреть направления</a></div><div class="stats"><div class="stat"><strong>01 → 01</strong><span>Индивидуальный подход</span></div><div class="stat"><strong>Твой стиль</strong><span>Дизайн под задачу</span></div><div class="stat"><strong>Лично</strong><span>Обсуждаем детали вместе</span></div></div></div></section>
-<section id="examples"><div class="wrap"><div class="section-head"><div><div class="kicker">Что можно заказать</div><h2>Какой сайт нужен тебе?</h2></div><p>Это примеры направлений. Внешний вид и наполнение можно адаптировать под твою задумку.</p></div><div class="cards">
-<article class="card"><div class="preview one"><div class="browser"><i></i><i></i><i></i></div><div class="mock"><small>GREEN / STUDIO</small><b>Пространство<br>для новых идей</b><span class="pill">Узнать больше</span></div></div><div class="card-info"><div><h3>Сайт-визитка</h3><p>О тебе, твоей услуге или проекте — всё важное на одной странице.</p></div><span class="tag">01 / Личный</span></div></article>
-<article class="card"><div class="preview two"><div class="browser"><i></i><i></i><i></i></div><div class="mock"><small>OBJECTS / STORE</small><b>Вещи с<br>характером.</b><span class="pill">Смотреть каталог</span></div></div><div class="card-info"><div><h3>Интернет-магазин</h3><p>Каталог товаров, карточки продуктов и удобная структура.</p></div><span class="tag">02 / Продажи</span></div></article>
-<article class="card"><div class="preview three"><div class="browser"><i></i><i></i><i></i></div><div class="mock"><small>STUDIO / PORTFOLIO</small><b>Работы говорят<br>за меня.</b><span class="pill">Моё портфолио</span></div></div><div class="card-info"><div><h3>Портфолио</h3><p>Стильная презентация работ, проектов и достижений.</p></div><span class="tag">03 / Работы</span></div></article>
-<article class="card"><div class="preview four"><div class="browser"><i></i><i></i><i></i></div><div class="mock"><small>NORTH / DIGITAL</small><b>Твой бизнес.<br>Новый уровень.</b><span class="pill">Связаться</span></div></div><div class="card-info"><div><h3>Сайт для бизнеса</h3><p>Услуги, преимущества, контакты и форма обращения.</p></div><span class="tag">04 / Бизнес</span></div></article>
-</div></div></section>
-<section id="process"><div class="wrap"><div class="section-head"><div><div class="kicker">Просто и понятно</div><h2>От идеи до результата</h2></div><p>Сначала знакомимся с задачей, затем согласовываем детали и только после этого приступаем к работе.</p></div><div class="steps"><article class="step"><div class="num">ШАГ 01</div><h3>Оставляешь заявку</h3><p>Рассказываешь, какой сайт хочешь и для чего он нужен.</p></article><article class="step"><div class="num">ШАГ 02</div><h3>Обсуждаем детали</h3><p>Я связываюсь с тобой, и мы уточняем дизайн, функции, сроки и стоимость.</p></article><article class="step"><div class="num">ШАГ 03</div><h3>Создаём сайт</h3><p>После согласования условий приступаем к созданию твоего проекта.</p></article></div></div></section>
-<section id="order"><div class="wrap"><div class="order"><div class="order-copy"><div class="kicker">Есть идея?</div><h2>Давай обсудим твой сайт.</h2><p>Заполни короткую заявку. Я получу информацию о твоём проекте и смогу связаться с тобой, чтобы обсудить все детали.</p><div class="hint">Без автоматической оплаты. Сначала — знакомство и обсуждение проекта.</div></div>
-<form id="requestForm"><div class="formgrid"><div class="field"><label for="name">Как тебя зовут?</label><input id="name" name="name" placeholder="Твоё имя" required></div><div class="field"><label for="telegram">Твой Telegram</label><input id="telegram" name="telegram" placeholder="@username" required></div><div class="field full"><label for="type">Какой сайт нужен?</label><select id="type" name="type" required><option value="">Выбери вариант</option><option>Сайт-визитка</option><option>Интернет-магазин</option><option>Портфолио</option><option>Сайт для бизнеса</option><option>Другое / пока не знаю</option></select></div><div class="field full"><label for="details">Расскажи о своей идее</label><textarea id="details" name="details" placeholder="Что должен делать сайт? Какие есть пожелания?"></textarea></div><button class="primary" type="submit">Отправить заявку ↗</button><p class="notice">Нажимая кнопку, ты соглашаешься на обработку данных для связи по заявке.</p><div class="form-status" id="status" aria-live="polite"></div></div></form>
-</div></div></section>
+<h1>Твой сайт.<br><span>Твои правила.</span></h1>
+<p>Создаю современные сайты для проектов, бизнеса и личных идей. Оставь заявку — обсудим твой проект, стоимость и сроки.</p>
+
+<form id="leadForm">
+<label for="name">Твоё имя</label>
+<input id="name" name="name" required placeholder="Как тебя зовут?">
+
+<label for="telegram">Твой Telegram</label>
+<input id="telegram" name="telegram" required placeholder="@username">
+
+<label for="type">Какой сайт нужен?</label>
+<select id="type" name="type" required>
+<option value="">Выбери вариант</option>
+<option>Сайт для бизнеса</option>
+<option>Интернет-магазин</option>
+<option>Лендинг</option>
+<option>Портфолио</option>
+<option>Другое</option>
+</select>
+
+<label for="details">Расскажи о проекте</label>
+<textarea id="details" name="details" required placeholder="Что должно быть на сайте?"></textarea>
+
+<button id="submitBtn" type="submit">Оставить заявку →</button>
+<div id="status" role="status"></div>
+</form>
 </main>
-<footer><div class="wrap foot"><span>© 2026 ВЕБ/ФОРМА. Создаём сайты с характером.</span><span>Твой проект начинается с идеи.</span></div></footer>
+<footer>ВЕБ/ФОРМА. — Создаём сайты с идеей.</footer>
+
 <script>
-document.getElementById('requestForm').addEventListener('submit',function(e){
- e.preventDefault();
- document.getElementById('status').textContent='Форма пока работает в демонстрационном режиме. Подключим отправку заявок в Telegram на следующем этапе.';
+const form = document.getElementById("leadForm");
+const button = document.getElementById("submitBtn");
+const status = document.getElementById("status");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  button.disabled = true;
+  button.textContent = "Отправляем...";
+  status.textContent = "";
+
+  const data = Object.fromEntries(new FormData(form).entries());
+
+  try {
+    const response = await fetch("/api/lead", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Ошибка отправки");
+    }
+
+    status.textContent = "Заявка отправлена! Скоро свяжемся с тобой.";
+    status.style.color = "#c5ff50";
+    form.reset();
+
+  } catch (error) {
+    status.textContent = "Не удалось отправить заявку. Попробуй позже.";
+    status.style.color = "#ff7777";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Оставить заявку →";
+  }
 });
 </script>
-</body></html>
+</body>
+</html>
