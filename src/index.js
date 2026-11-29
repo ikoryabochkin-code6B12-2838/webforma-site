@@ -75,7 +75,7 @@ async function oauthCallback(request,env,provider){
   user={id,email,name,createdAt:new Date().toISOString()};
  }
  const session=await createSession(user.id,env);
- return new Response(null,{status:302,headers:{location:"/?auth=success#home","set-cookie":[sessionCookie(session),"__Host-wf_oauth_"+provider+"=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"],"cache-control":"no-store"}});
+ const headers=new Headers({location:"/?auth=success#home","cache-control":"no-store"});headers.append("set-cookie",sessionCookie(session));headers.append("set-cookie","__Host-wf_oauth_"+provider+"=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");return new Response(null,{status:302,headers});
 }
 
 async function authRoute(request,env,path){
@@ -116,6 +116,21 @@ async function notifyTelegram(env,lead){
  const r=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message})});
  return r.ok;
 }
+
+async function serveSite(request,env){
+ const response=await env.ASSETS.fetch(request);
+ const type=response.headers.get("content-type")||"";
+ if(!type.includes("text/html"))return response;
+ let html=await response.text();
+ if(!html.includes('class="social-auth"')){
+  const styles=".social-auth{margin:18px 0 4px}.social-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:11px;margin:12px 0}.social-divider:before,.social-divider:after{content:'';height:1px;background:var(--line);flex:1}.social-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.social-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:12px;font-weight:750;text-decoration:none}.social-btn b{font-size:16px}.social-g{color:#4285f4}.social-y{color:#fc3f1d}.social-v{color:#2787f5}.social-note{font-size:10px;color:var(--muted);margin:8px 0 0;text-align:center}";
+  html=html.replace("</style></head>",""+styles+"</style></head>");
+  html=html.replace('<form id="authForm">','<div class="social-auth" aria-label="Вход через внешние аккаунты"><div class="social-divider"><span>или продолжить через</span></div><div class="social-buttons"><a class="social-btn" href="/api/auth/google"><b class="social-g">G</b>Google</a><a class="social-btn" href="/api/auth/yandex"><b class="social-y">Я</b>Яндекс</a><a class="social-btn" href="/api/auth/vk"><b class="social-v">vk</b>VK</a></div><p class="social-note" id="socialNote">Внешний вход доступен после настройки ключей провайдеров.</p></div><form id="authForm">');
+  html=html.replace('checkAuth();','fetch("/api/auth/providers",{cache:"no-store"}).then(r=>r.json()).then(d=>{for(const [k,on] of Object.entries(d.providers||{})){const a=document.querySelector(\'.social-btn[href="/api/auth/\'+k+'"]\');if(a&&!on)a.addEventListener("click",e=>{e.preventDefault();document.getElementById("socialNote").textContent="Для этого способа входа ещё не добавлены ключи приложения."})}}).catch(()=>{});const oauthQuery=new URLSearchParams(location.search);if(oauthQuery.has("auth_error")){openAuth("login");document.getElementById("authStatus").textContent="Вход через внешний сервис пока не настроен или был отменён.";document.getElementById("authStatus").classList.add("auth-status-error")}checkAuth();');
+ }
+ return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
+}
+
 export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
  if(path==="/admin"||path==="/admin/")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
@@ -142,5 +157,5 @@ export default {async fetch(request,env){
   return json({error:"Not found"},404);
  }
  if(path.startsWith("/api/"))return json({error:"Not found"},404);
- return env.ASSETS.fetch(request);
+ return serveSite(request,env);
 }};
