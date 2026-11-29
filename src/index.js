@@ -3,7 +3,7 @@ const ADMIN_HTML = "<!DOCTYPE html>\n<html lang=\"ru\"><head><meta charset=\"UTF
 const json = (data, status = 200) => new Response(JSON.stringify(data), {status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean = (v,max=2000) => typeof v==="string" ? v.trim().slice(0,max) : "";
 
-const b64url = bytes => { let s=""; for(const b of bytes)s+=String.fromCharCode(b); return btoa(s).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_"); };
+const b64url = bytes => { let s=""; for(const b of bytes)s+=String.fromCharCode(b); return btoa(s).replace(/=/g,"").replaceAll("+","-").replaceAll("/","_"); };
 const fromB64url = s => Uint8Array.from(atob(s.replaceAll("-","+").replaceAll("_","/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
 const randomToken = (n=32) => {const a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a)};
@@ -23,7 +23,7 @@ async function authRoute(request,env,path){
   if(!sameOrigin(request))return json({error:"Недопустимый источник запроса"},403);
   let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}
   const email=clean(b.email,254).toLowerCase(),password=typeof b.password==="string"?b.password:"";
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"Укажи корректную электронную почту"},400);
+  if(!email.includes("@")||email.includes(" ")||email.lastIndexOf(".")<email.indexOf("@")+2||email.endsWith("."))return json({error:"Укажи корректную электронную почту"},400);
   if(password.length<10||password.length>128)return json({error:"Пароль должен содержать от 10 до 128 символов"},400);
   let user;
   if(path.endsWith("/register")){
