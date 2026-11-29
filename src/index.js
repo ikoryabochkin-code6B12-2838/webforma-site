@@ -4,7 +4,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {status,
 const clean = (v,max=2000) => typeof v==="string" ? v.trim().slice(0,max) : "";
 
 const b64url = bytes => { let s=""; for(const b of bytes)s+=String.fromCharCode(b); return btoa(s).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_"); };
-const fromB64url = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const fromB64url = s => Uint8Array.from(atob(s.replaceAll("-","+").replaceAll("_","/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
 const randomToken = (n=32) => {const a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a)};
 async function passwordHash(password,salt=randomToken(16)){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:fromB64url(salt),iterations:310000},key,256);return salt+"."+b64url(new Uint8Array(bits))}
