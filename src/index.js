@@ -2,6 +2,46 @@ const ADMIN_HTML = "<!DOCTYPE html>\n<html lang=\"ru\"><head><meta charset=\"UTF
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean = (v,max=2000) => typeof v==="string" ? v.trim().slice(0,max) : "";
+
+const b64url = bytes => { let s=""; for(const b of bytes)s+=String.fromCharCode(b); return btoa(s).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_"); };
+const fromB64url = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const randomToken = (n=32) => {const a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a)};
+async function passwordHash(password,salt=randomToken(16)){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:fromB64url(salt),iterations:310000},key,256);return salt+"."+b64url(new Uint8Array(bits))}
+async function passwordVerify(password,stored){const [salt]=stored.split(".");if(!salt)return false;const candidate=await passwordHash(password,salt);const a=candidate.split(".")[1],b=stored.split(".")[1]||"";return a.length===b.length&&a===b}
+async function sha256(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))}
+function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";for(const part of raw.split(";")){const i=part.indexOf("=");if(i>0&&part.slice(0,i).trim()===name)return part.slice(i+1).trim()}return ""}
+function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return true;try{return new URL(origin).host===new URL(request.url).host&&new URL(origin).protocol==="https:"}catch{return false}}
+async function currentSession(request,env){const token=cookieValue(request,"__Host-wf_session");if(!token)return null;const sid=await sha256(token);const row=await env.DB.prepare("SELECT users.id,users.email,users.display_name,users.created_at,sessions.id AS session_id FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.id=? AND sessions.expires_at>datetime('now')").bind(sid).first();if(!row)return null;return {id:row.id,email:row.email,name:row.display_name,createdAt:row.created_at,sessionId:row.session_id}}
+function sessionCookie(token,maxAge=2592000){return "__Host-wf_session="+token+"; Path=/; Max-Age="+maxAge+"; HttpOnly; Secure; SameSite=Lax"}
+async function createSession(userId,env){const token=randomToken(32),sid=await sha256(token);await env.DB.prepare("INSERT INTO sessions (id,user_id,expires_at) VALUES (?,?,datetime('now','+30 days'))").bind(sid,userId).run();return token}
+function publicUser(user){return {id:user.id,email:user.email,name:user.name,createdAt:user.createdAt}}
+async function authRoute(request,env,path){
+ if(path==="/api/auth/me"&&request.method==="GET"){const u=await currentSession(request,env);return json({success:true,user:u?publicUser(u):null})}
+ if(path==="/api/auth/logout"&&request.method==="POST"){if(!sameOrigin(request))return json({error:"Недопустимый источник запроса"},403);const token=cookieValue(request,"__Host-wf_session");if(token)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(await sha256(token)).run();return new Response(JSON.stringify({success:true}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie("",0)}})}
+ if((path==="/api/auth/register"||path==="/api/auth/login")&&request.method==="POST"){
+  if(!sameOrigin(request))return json({error:"Недопустимый источник запроса"},403);
+  let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}
+  const email=clean(b.email,254).toLowerCase(),password=typeof b.password==="string"?b.password:"";
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"Укажи корректную электронную почту"},400);
+  if(password.length<10||password.length>128)return json({error:"Пароль должен содержать от 10 до 128 символов"},400);
+  let user;
+  if(path.endsWith("/register")){
+   const name=clean(b.name,60);if(name.length<2)return json({error:"Имя должно содержать хотя бы 2 символа"},400);
+   const id=crypto.randomUUID(),stored=await passwordHash(password);
+   try{await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash) VALUES (?,?,?,?)").bind(id,email,name,stored).run()}catch{return json({error:"Аккаунт с такой почтой уже существует"},409)}
+   user={id,email,name,createdAt:new Date().toISOString()};
+  }else{
+   const row=await env.DB.prepare("SELECT id,email,display_name,password_hash,created_at FROM users WHERE email=?").bind(email).first();
+   if(!row||!(await passwordVerify(password,row.password_hash)))return json({error:"Неверная почта или пароль"},401);
+   user={id:row.id,email:row.email,name:row.display_name,createdAt:row.created_at};
+  }
+  const token=await createSession(user.id,env);
+  return new Response(JSON.stringify({success:true,user:publicUser(user)}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+ }
+ return null;
+}
+
 function authorized(request,env){const expected=env.ADMIN_PASSWORD;const supplied=request.headers.get("x-admin-password")||"";return Boolean(expected&&supplied&&supplied===expected)}
 async function notifyTelegram(env,lead){
  if(!env.BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return false;
@@ -14,6 +54,7 @@ export default {async fetch(request,env){
  if(path==="/admin"||path==="/admin/")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
  if(path==="/api/health"&&request.method==="GET"){try{await env.DB.prepare("SELECT 1").first();return json({ok:true,database:true})}catch{return json({ok:false,database:false},503)}}
  if(path==="/api/portfolio"&&request.method==="GET"){try{const r=await env.DB.prepare("SELECT id,title,category,description,image_url,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 60").all();return json({success:true,items:r.results||[]})}catch{return json({success:false,items:[]},500)}}
+ if(path.startsWith("/api/auth/")){const response=await authRoute(request,env,path);if(response)return response;return json({error:"Not found"},404)}
  if(path==="/api/lead"&&request.method==="POST"){
   let b;try{b=await request.json()}catch{return json({success:false,error:"Некорректный JSON"},400)}
   if(clean(b.website,200))return json({success:true,telegramSent:false});
