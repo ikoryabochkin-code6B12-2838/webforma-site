@@ -297,7 +297,7 @@ document.getElementById("showRegister").addEventListener("click",()=>setAuthMode
 authForm.addEventListener("submit",async e=>{e.preventDefault();const button=document.getElementById("authSubmit"),status=document.getElementById("authStatus"),payload={email:document.getElementById("authEmail").value.trim(),password:document.getElementById("authPassword").value};if(authMode==="register")payload.name=document.getElementById("authName").value.trim();button.disabled=true;status.textContent="Подождите…";status.classList.remove("auth-status-error");try{const r=await fetch("/api/auth/"+authMode,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const raw=await r.text();let d;try{d=JSON.parse(raw)}catch{throw new Error("Сервер вернул неожиданный ответ. Обнови страницу и попробуй снова.")}if(!r.ok||!d.success)throw new Error(d.error||"Не удалось выполнить запрос");showAccount(d.user);document.getElementById("authPassword").value="";document.getElementById("authName").value="";status.textContent="";}catch(err){status.textContent=err.message||"Не удалось выполнить запрос";status.classList.add("auth-status-error")}finally{button.disabled=false}});
 document.getElementById("logoutBtn").addEventListener("click",async()=>{try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"})}catch{}currentUser=null;document.getElementById("accountBtn").textContent="Войти";setAuthMode("login");document.getElementById("authEmail").value="";document.getElementById("authPassword").value="";document.getElementById("authSubtitle").textContent="Ты вышел из аккаунта.";});
 
-// FAQ: ответы проявляются из короткой анимации случайных символов.
+// FAQ: японские символы постепенно превращаются в настоящий ответ.
 const faqGlyphs="アイウエオカキクケコサシスセソタチツテトナニヌネノ";
 document.querySelectorAll(".faq details").forEach(details=>{
  const summary=details.querySelector("summary"),answer=details.querySelector(".faq-answer p");
@@ -315,13 +315,14 @@ document.querySelectorAll(".faq details").forEach(details=>{
   details.open=true;
   answer.textContent="";
   requestAnimationFrame(()=>details.classList.add("faq-expanded"));
-  const chars=Array.from(finalText),start=performance.now(),duration=620;
+  const chars=Array.from(finalText),start=performance.now(),duration=1500;
   const animate=now=>{
    const progress=Math.min(1,(now-start)/duration);
-   const revealed=Math.floor(chars.length*progress);
    answer.textContent=chars.map((char,index)=>{
-    if(index<revealed||char===" "||char==="."||char===","||char==="—")return char;
-    return Math.random()<progress*.65?char:faqGlyphs[Math.floor(Math.random()*faqGlyphs.length)];
+    if(char===" "||char==="."||char===","||char==="—")return char;
+    const revealAt=index/Math.max(chars.length,1);
+    if(progress>=revealAt)return char;
+    return faqGlyphs[Math.floor(Math.random()*faqGlyphs.length)];
    }).join("");
    if(progress<1)frame=requestAnimationFrame(animate);
    else answer.textContent=finalText;
