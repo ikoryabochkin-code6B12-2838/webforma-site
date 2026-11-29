@@ -7,7 +7,7 @@ const b64url = bytes => { let s=""; for(const b of bytes)s+=String.fromCharCode(
 const fromB64url = s => Uint8Array.from(atob(s.replaceAll("-","+").replaceAll("_","/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
 const randomToken = (n=32) => {const a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a)};
-async function passwordHash(password,salt=randomToken(16)){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:fromB64url(salt),iterations:310000},key,256);return salt+"."+b64url(new Uint8Array(bits))}
+async function passwordHash(password,salt=randomToken(16)){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:fromB64url(salt),iterations:100000},key,256);return salt+"."+b64url(new Uint8Array(bits))}
 async function passwordVerify(password,stored){const [salt]=stored.split(".");if(!salt)return false;const candidate=await passwordHash(password,salt);const a=candidate.split(".")[1],b=stored.split(".")[1]||"";return a.length===b.length&&a===b}
 async function sha256(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))}
 function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";for(const part of raw.split(";")){const i=part.indexOf("=");if(i>0&&part.slice(0,i).trim()===name)return part.slice(i+1).trim()}return ""}
@@ -72,7 +72,7 @@ export default {async fetch(request,env){
  if(path==="/admin"||path==="/admin/")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
  if(path==="/api/health"&&request.method==="GET"){try{await env.DB.prepare("SELECT 1").first();return json({ok:true,database:true})}catch{return json({ok:false,database:false},503)}}
  if(path==="/api/portfolio"&&request.method==="GET"){try{const r=await env.DB.prepare("SELECT id,title,category,description,image_url,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 60").all();return json({success:true,items:r.results||[]})}catch{return json({success:false,items:[]},500)}}
- if(path.startsWith("/api/auth/")){try{const response=await authRoute(request,env,path);if(response)return response;return json({error:"Not found"},404)}catch(error){return json({error:"Сервис авторизации временно недоступен. Попробуй ещё раз позже."},500)}}
+ if(path.startsWith("/api/auth/")){try{const response=await authRoute(request,env,path);if(response)return response;return json({error:"Not found"},404)}catch(error){console.error("AUTH_ROUTE_ERROR",error?.stack||error);return json({error:"Сервис авторизации временно недоступен. Попробуй ещё раз позже."},500)}}
  if(path==="/api/lead"&&request.method==="POST"){
   let b;try{b=await request.json()}catch{return json({success:false,error:"Некорректный JSON"},400)}
   if(clean(b.website,200))return json({success:true,telegramSent:false});
