@@ -1,108 +1,36 @@
-const ADMIN_HTML = "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n<meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Админ-панель — ВЕБ/ФОРМА</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#10110f;color:#f5f5f0;font:15px Arial,sans-serif}\nheader{padding:22px 6%;border-bottom:1px solid #30312c;display:flex;justify-content:space-between;align-items:center}\n.logo{font-size:23px;font-weight:900;color:#c5ff50}main{max-width:1100px;margin:45px auto;padding:0 20px}\nh1{font-size:clamp(30px,5vw,48px);margin:0 0 8px}p{color:#999}\nbutton{border:0;border-radius:9px;padding:11px 15px;background:#c5ff50;color:#111;font-weight:700;cursor:pointer}\n#login{margin:45px auto;max-width:420px;background:#1a1b18;padding:25px;border-radius:16px}\ninput{width:100%;padding:14px;background:#10110f;border:1px solid #41423c;border-radius:9px;color:white;margin:12px 0}\n.lead{background:#1a1b18;border:1px solid #30312c;border-radius:14px;padding:20px;margin:14px 0}\n.meta{color:#a6a69e;font-size:13px}.tag{color:#c5ff50;font-weight:bold}.details{white-space:pre-wrap;line-height:1.55;color:#ddd}\n.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.secondary{background:#333;color:#fff}\n.hidden{display:none!important}\n</style></head>\n<body>\n<header><div class=\"logo\">ВЕБ/ФОРМА.</div><a href=\"/\" style=\"color:#c5ff50\">← На сайт</a></header>\n<main><h1>Заявки</h1><p>Панель управления входящими заявками</p>\n<section id=\"login\"><h2>Вход администратора</h2><input id=\"password\" type=\"password\" placeholder=\"Пароль администратора\"><button id=\"loginBtn\">Войти</button><p id=\"loginError\"></p></section>\n<section id=\"dashboard\" class=\"hidden\"><button id=\"refresh\">Обновить список</button><div id=\"list\"></div></section>\n</main>\n<script>\nlet adminPassword=\"\";\nconst login=document.getElementById(\"login\"),dashboard=document.getElementById(\"dashboard\"),list=document.getElementById(\"list\");\nasync function load(){\n const r=await fetch(\"/api/admin/leads\",{headers:{\"x-admin-password\":adminPassword}});\n if(!r.ok)throw new Error(\"Неверный пароль или нет доступа\");\n const data=await r.json(); login.classList.add(\"hidden\");dashboard.classList.remove(\"hidden\");\n list.innerHTML=\"\";\n if(!data.leads.length){list.textContent=\"Пока заявок нет.\";return;}\n for(const lead of data.leads){\n  const card=document.createElement(\"article\");card.className=\"lead\";\n  const title=document.createElement(\"h3\");title.textContent=lead.name+\" — \"+lead.type;\n  const meta=document.createElement(\"div\");meta.className=\"meta\";meta.textContent=lead.telegram+\" · \"+lead.created_at;\n  const details=document.createElement(\"p\");details.className=\"details\";details.textContent=lead.details;\n  const state=document.createElement(\"div\");state.className=\"meta tag\";state.textContent=\"Статус: \"+lead.status;\n  const actions=document.createElement(\"div\");actions.className=\"actions\";\n  for(const [status,label] of [[\"new\",\"Новая\"],[\"in_progress\",\"В работе\"],[\"done\",\"Готово\"]]){\n   const b=document.createElement(\"button\");b.className=status===\"new\"?\"secondary\":\"\";\n   b.textContent=label;b.onclick=async()=>{await fetch(\"/api/admin/status\",{method:\"POST\",headers:{\"content-type\":\"application/json\",\"x-admin-password\":adminPassword},body:JSON.stringify({id:lead.id,status})});await load();};\n   actions.append(b);\n  }\n  card.append(title,meta,details,state,actions);list.append(card);\n }\n}\ndocument.getElementById(\"loginBtn\").onclick=async()=>{adminPassword=document.getElementById(\"password\").value;try{await load();}catch(e){document.getElementById(\"loginError\").textContent=e.message;}};\ndocument.getElementById(\"refresh\").onclick=()=>load().catch(e=>alert(e.message));\n</script></body></html>";
+const ADMIN_HTML = "<!DOCTYPE html>\n<html lang=\"ru\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Админ-панель — ВЕБ/ФОРМА</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#10110f;color:#f5f5f0;font:15px Arial,sans-serif}header{padding:22px 6%;border-bottom:1px solid #30312c;display:flex;justify-content:space-between;align-items:center}.logo{font-size:23px;font-weight:900;color:#c5ff50}main{max-width:1100px;margin:40px auto;padding:0 20px}h1{font-size:clamp(30px,5vw,46px);margin:0 0 8px}h2{margin-top:0}p,.muted{color:#999}button{border:0;border-radius:9px;padding:11px 15px;background:#c5ff50;color:#111;font-weight:700;cursor:pointer}button:disabled{opacity:.5}input,textarea{width:100%;padding:13px;background:#10110f;border:1px solid #41423c;border-radius:9px;color:white;margin:8px 0;font:inherit}textarea{min-height:90px;resize:vertical}.panel,.lead,.work{background:#1a1b18;border:1px solid #30312c;border-radius:14px;padding:20px;margin:14px 0}.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:25px 0}.secondary{background:#333;color:#fff}.danger{background:#9e3434;color:white}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.meta{color:#aaa;font-size:13px}.tag{color:#c5ff50;font-weight:bold}.details{white-space:pre-wrap;line-height:1.55;color:#ddd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.work img{width:100%;height:150px;object-fit:cover;border-radius:9px;background:#292a26}.work h3{margin-bottom:6px}label{display:block;margin-top:10px;color:#ccc}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}\n</style></head><body>\n<header><div class=\"logo\">ВЕБ/ФОРМА.</div><a href=\"/\" style=\"color:#c5ff50\">← На сайт</a></header><main>\n<h1>Панель управления</h1><p>Заявки и портфолио в одном месте.</p>\n<section id=\"login\" class=\"panel\"><h2>Вход администратора</h2><input id=\"password\" type=\"password\" placeholder=\"Пароль администратора\"><button id=\"loginBtn\">Войти</button><p id=\"loginError\"></p></section>\n<section id=\"dashboard\" class=\"hidden\"><div class=\"tabs\"><button data-tab=\"leads\">Заявки</button><button data-tab=\"portfolio\" class=\"secondary\">Портфолио</button><button id=\"refresh\" class=\"secondary\">Обновить</button></div>\n<section id=\"leadsTab\"><div id=\"leadsList\"></div></section>\n<section id=\"portfolioTab\" class=\"hidden\"><div class=\"panel\"><h2 id=\"formTitle\">Добавить работу</h2><form id=\"workForm\"><input type=\"hidden\" id=\"workId\"><div class=\"formgrid\"><label>Название<input id=\"workTitle\" required maxlength=\"120\"></label><label>Категория<input id=\"workCategory\" maxlength=\"80\" placeholder=\"Лендинг, магазин...\"></label><label>Ссылка на изображение<input id=\"workImage\" type=\"url\" placeholder=\"https://...\"></label><label>Ссылка на проект<input id=\"workUrl\" type=\"url\" placeholder=\"https://...\"></label></div><label>Описание<textarea id=\"workDescription\" maxlength=\"1500\"></textarea></label><div class=\"actions\"><button type=\"submit\">Сохранить работу</button><button type=\"button\" id=\"cancelEdit\" class=\"secondary\">Очистить</button></div><p id=\"workMessage\"></p></form></div><div id=\"portfolioList\" class=\"grid\"></div></section>\n</section></main>\n<script>\nlet adminPassword=\"\";\nconst $=id=>document.getElementById(id);\nasync function api(path,options={}){const r=await fetch(path,{...options,headers:{\"content-type\":\"application/json\",\"x-admin-password\":adminPassword,...options.headers}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||\"Ошибка запроса\");return d}\nfunction showTab(tab){$(\"leadsTab\").classList.toggle(\"hidden\",tab!==\"leads\");$(\"portfolioTab\").classList.toggle(\"hidden\",tab!==\"portfolio\");document.querySelectorAll(\"[data-tab]\").forEach(b=>b.className=b.dataset.tab===tab?\"\":\"secondary\")}\nasync function loadLeads(){const d=await api(\"/api/admin/leads\");const root=$(\"leadsList\");root.replaceChildren();if(!d.leads.length){root.textContent=\"Пока заявок нет.\";return}for(const lead of d.leads){const card=document.createElement(\"article\");card.className=\"lead\";const h=document.createElement(\"h3\");h.textContent=lead.name+\" — \"+lead.type;const meta=document.createElement(\"div\");meta.className=\"meta\";meta.textContent=lead.telegram+\" · \"+lead.created_at;const desc=document.createElement(\"p\");desc.className=\"details\";desc.textContent=lead.details;const state=document.createElement(\"p\");state.className=\"tag\";state.textContent=\"Статус: \"+({new:\"Новая\",in_progress:\"В работе\",done:\"Готово\"}[lead.status]||lead.status);const actions=document.createElement(\"div\");actions.className=\"actions\";for(const [status,label] of [[\"new\",\"Новая\"],[\"in_progress\",\"В работе\"],[\"done\",\"Готово\"]]){const b=document.createElement(\"button\");b.className=\"secondary\";b.textContent=label;b.onclick=async()=>{try{await api(\"/api/admin/status\",{method:\"POST\",body:JSON.stringify({id:lead.id,status})});await loadLeads()}catch(e){alert(e.message)}};actions.append(b)}const del=document.createElement(\"button\");del.className=\"danger\";del.textContent=\"Удалить заявку\";del.onclick=async()=>{if(!confirm(\"Точно удалить эту заявку?\"))return;try{await api(\"/api/admin/lead/delete\",{method:\"POST\",body:JSON.stringify({id:lead.id})});await loadLeads()}catch(e){alert(e.message)}};actions.append(del);card.append(h,meta,desc,state,actions);root.append(card)}}\nfunction clearWork(){$(\"workForm\").reset();$(\"workId\").value=\"\";$(\"formTitle\").textContent=\"Добавить работу\";$(\"workMessage\").textContent=\"\"}\nasync function loadPortfolio(){const d=await api(\"/api/admin/portfolio\");const root=$(\"portfolioList\");root.replaceChildren();if(!d.items.length){root.textContent=\"Портфолио пока пустое — добавь первую работу выше.\";return}for(const item of d.items){const card=document.createElement(\"article\");card.className=\"work\";if(item.image_url){const img=document.createElement(\"img\");img.src=item.image_url;img.alt=item.title;img.loading=\"lazy\";card.append(img)}const h=document.createElement(\"h3\");h.textContent=item.title;const cat=document.createElement(\"div\");cat.className=\"meta\";cat.textContent=item.category||\"Без категории\";const desc=document.createElement(\"p\");desc.textContent=item.description;const actions=document.createElement(\"div\");actions.className=\"actions\";const edit=document.createElement(\"button\");edit.className=\"secondary\";edit.textContent=\"Изменить\";edit.onclick=()=>{$(\"workId\").value=item.id;$(\"workTitle\").value=item.title;$(\"workCategory\").value=item.category;$(\"workImage\").value=item.image_url;$(\"workUrl\").value=item.project_url;$(\"workDescription\").value=item.description;$(\"formTitle\").textContent=\"Редактировать работу\";window.scrollTo({top:0,behavior:\"smooth\"})};const del=document.createElement(\"button\");del.className=\"danger\";del.textContent=\"Удалить\";del.onclick=async()=>{if(!confirm(\"Удалить работу из портфолио?\"))return;try{await api(\"/api/admin/portfolio/delete\",{method:\"POST\",body:JSON.stringify({id:item.id})});await loadPortfolio()}catch(e){alert(e.message)}};actions.append(edit,del);card.append(h,cat,desc,actions);if(item.project_url){const a=document.createElement(\"a\");a.href=item.project_url;a.target=\"_blank\";a.rel=\"noopener\";a.textContent=\"Открыть проект\";a.style.color=\"#c5ff50\";card.append(a)}root.append(card)}}\nasync function refresh(){await Promise.all([loadLeads(),loadPortfolio()])}\n$(\"loginBtn\").onclick=async()=>{adminPassword=$(\"password\").value;try{await refresh();$(\"login\").classList.add(\"hidden\");$(\"dashboard\").classList.remove(\"hidden\")}catch(e){$(\"loginError\").textContent=e.message}};\n$(\"refresh\").onclick=()=>refresh().catch(e=>alert(e.message));document.querySelectorAll(\"[data-tab]\").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));$(\"cancelEdit\").onclick=clearWork;\n$(\"workForm\").onsubmit=async e=>{e.preventDefault();const id=$(\"workId\").value;const payload={id,title:$(\"workTitle\").value,category:$(\"workCategory\").value,description:$(\"workDescription\").value,image_url:$(\"workImage\").value,project_url:$(\"workUrl\").value};try{await api(\"/api/admin/portfolio/save\",{method:\"POST\",body:JSON.stringify(payload)});clearWork();$(\"workMessage\").textContent=\"Работа сохранена!\";await loadPortfolio()}catch(err){$(\"workMessage\").textContent=err.message}};\n</script></body></html>";
 
-const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-  });
-
-const clean = (value, max = 2000) =>
-  typeof value === "string" ? value.trim().slice(0, max) : "";
-
-async function notifyTelegram(env, lead) {
-  if (!env.BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
-  const message = [
-    "🟢 Новая заявка — ВЕБ/ФОРМА",
-    "",
-    "Имя: " + lead.name,
-    "Telegram: " + lead.telegram,
-    "Тип сайта: " + lead.type,
-    "Описание: " + lead.details
-  ].join("\n");
-  const response = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message })
-  });
-  return response.ok;
+const json = (data, status = 200) => new Response(JSON.stringify(data), {status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const clean = (v,max=2000) => typeof v==="string" ? v.trim().slice(0,max) : "";
+function authorized(request,env){const expected=env.ADMIN_PASSWORD;const supplied=request.headers.get("x-admin-password")||"";return Boolean(expected&&supplied&&supplied===expected)}
+async function notifyTelegram(env,lead){
+ if(!env.BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return false;
+ const message=["🟢 Новая заявка — ВЕБ/ФОРМА","","Имя: "+lead.name,"Telegram: "+lead.telegram,"Тип сайта: "+lead.type,"Описание: "+lead.details].join("\n");
+ const r=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message})});
+ return r.ok;
 }
-
-function authorized(request, env) {
-  const expected = env.ADMIN_PASSWORD;
-  const supplied = request.headers.get("x-admin-password") || "";
-  return Boolean(expected && supplied && supplied === expected);
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    }
-
-    if (url.pathname === "/api/health" && request.method === "GET") {
-      try {
-        await env.DB.prepare("SELECT 1").first();
-        return json({ ok: true, database: true });
-      } catch {
-        return json({ ok: false, database: false }, 503);
-      }
-    }
-
-    if (url.pathname === "/api/lead" && request.method === "POST") {
-      let body;
-      try { body = await request.json(); } catch { return json({ success: false, error: "Некорректный JSON" }, 400); }
-
-      const lead = {
-        id: crypto.randomUUID(),
-        name: clean(body.name, 100),
-        telegram: clean(body.telegram, 80),
-        type: clean(body.type, 100),
-        details: clean(body.details, 3000)
-      };
-
-      if (!lead.name || !lead.telegram || !lead.type || !lead.details) {
-        return json({ success: false, error: "Заполни все поля" }, 400);
-      }
-      if (!/^@?[a-zA-Z0-9_]{3,32}$/.test(lead.telegram)) {
-        return json({ success: false, error: "Проверь Telegram username" }, 400);
-      }
-
-      try {
-        await env.DB.prepare(
-          "INSERT INTO leads (id, name, telegram, type, details) VALUES (?, ?, ?, ?, ?)"
-        ).bind(lead.id, lead.name, lead.telegram, lead.type, lead.details).run();
-      } catch {
-        return json({ success: false, error: "Не удалось сохранить заявку" }, 500);
-      }
-
-      let telegramSent = false;
-      try { telegramSent = await notifyTelegram(env, lead); } catch { /* Заявка уже сохранена в базе */ }
-      return json({ success: true, telegramSent });
-    }
-
-    if (url.pathname === "/api/admin/leads" && request.method === "GET") {
-      if (!authorized(request, env)) return json({ error: "Нет доступа" }, 401);
-      const result = await env.DB.prepare(
-        "SELECT id, name, telegram, type, details, status, created_at FROM leads ORDER BY created_at DESC LIMIT 200"
-      ).all();
-      return json({ success: true, leads: result.results || [] });
-    }
-
-    if (url.pathname === "/api/admin/status" && request.method === "POST") {
-      if (!authorized(request, env)) return json({ error: "Нет доступа" }, 401);
-      let body;
-      try { body = await request.json(); } catch { return json({ error: "Некорректный JSON" }, 400); }
-      const id = clean(body.id, 80);
-      const status = clean(body.status, 20);
-      if (!id || !["new", "in_progress", "done"].includes(status)) return json({ error: "Некорректные данные" }, 400);
-      await env.DB.prepare("UPDATE leads SET status = ? WHERE id = ?").bind(status, id).run();
-      return json({ success: true });
-    }
-
-    if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
-
-    return env.ASSETS.fetch(request);
-  }
-};
+export default {async fetch(request,env){
+ const url=new URL(request.url),path=url.pathname;
+ if(path==="/admin"||path==="/admin/")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+ if(path==="/api/health"&&request.method==="GET"){try{await env.DB.prepare("SELECT 1").first();return json({ok:true,database:true})}catch{return json({ok:false,database:false},503)}}
+ if(path==="/api/lead"&&request.method==="POST"){
+  let b;try{b=await request.json()}catch{return json({success:false,error:"Некорректный JSON"},400)}
+  const lead={id:crypto.randomUUID(),name:clean(b.name,100),telegram:clean(b.telegram,80),type:clean(b.type,100),details:clean(b.details,3000)};
+  if(!lead.name||!lead.telegram||!lead.type||!lead.details)return json({success:false,error:"Заполни все поля"},400);
+  if(!/^@?[a-zA-Z0-9_]{3,32}$/.test(lead.telegram))return json({success:false,error:"Проверь Telegram username"},400);
+  try{await env.DB.prepare("INSERT INTO leads (id,name,telegram,type,details) VALUES (?,?,?,?,?)").bind(lead.id,lead.name,lead.telegram,lead.type,lead.details).run()}catch{return json({success:false,error:"Не удалось сохранить заявку"},500)}
+  let telegramSent=false;try{telegramSent=await notifyTelegram(env,lead)}catch{}return json({success:true,telegramSent});
+ }
+ if(path.startsWith("/api/admin/")){
+  if(!authorized(request,env))return json({error:"Нет доступа"},401);
+  if(path==="/api/admin/leads"&&request.method==="GET"){const r=await env.DB.prepare("SELECT id,name,telegram,type,details,status,created_at FROM leads ORDER BY created_at DESC LIMIT 200").all();return json({success:true,leads:r.results||[]})}
+  if(path==="/api/admin/status"&&request.method==="POST"){let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}const id=clean(b.id,80),status=clean(b.status,20);if(!id||!["new","in_progress","done"].includes(status))return json({error:"Некорректные данные"},400);await env.DB.prepare("UPDATE leads SET status=? WHERE id=?").bind(status,id).run();return json({success:true})}
+  if(path==="/api/admin/lead/delete"&&request.method==="POST"){let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}const id=clean(b.id,80);if(!id)return json({error:"Не указан ID"},400);await env.DB.prepare("DELETE FROM leads WHERE id=?").bind(id).run();return json({success:true})}
+  if(path==="/api/admin/portfolio"&&request.method==="GET"){const r=await env.DB.prepare("SELECT id,title,category,description,image_url,project_url,sort_order,created_at FROM portfolio ORDER BY sort_order ASC,created_at DESC").all();return json({success:true,items:r.results||[]})}
+  if(path==="/api/admin/portfolio/save"&&request.method==="POST"){let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}const id=clean(b.id,80)||crypto.randomUUID(),title=clean(b.title,120),category=clean(b.category,80),description=clean(b.description,1500),image=clean(b.image_url,1000),project=clean(b.project_url,1000);if(!title)return json({error:"Укажи название работы"},400);for(const v of [image,project])if(v&&!/^https:\/\//i.test(v))return json({error:"Ссылки должны начинаться с https://"},400);await env.DB.prepare("INSERT INTO portfolio (id,title,category,description,image_url,project_url) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,description=excluded.description,image_url=excluded.image_url,project_url=excluded.project_url").bind(id,title,category,description,image,project).run();return json({success:true,id})}
+  if(path==="/api/admin/portfolio/delete"&&request.method==="POST"){let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}const id=clean(b.id,80);if(!id)return json({error:"Не указан ID"},400);await env.DB.prepare("DELETE FROM portfolio WHERE id=?").bind(id).run();return json({success:true})}
+  return json({error:"Not found"},404);
+ }
+ if(path.startsWith("/api/"))return json({error:"Not found"},404);
+ return env.ASSETS.fetch(request);
+}};
