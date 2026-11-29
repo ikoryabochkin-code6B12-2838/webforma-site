@@ -13,8 +13,10 @@ export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
  if(path==="/admin"||path==="/admin/")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
  if(path==="/api/health"&&request.method==="GET"){try{await env.DB.prepare("SELECT 1").first();return json({ok:true,database:true})}catch{return json({ok:false,database:false},503)}}
+ if(path==="/api/portfolio"&&request.method==="GET"){try{const r=await env.DB.prepare("SELECT id,title,category,description,image_url,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 60").all();return json({success:true,items:r.results||[]})}catch{return json({success:false,items:[]},500)}}
  if(path==="/api/lead"&&request.method==="POST"){
   let b;try{b=await request.json()}catch{return json({success:false,error:"Некорректный JSON"},400)}
+  if(clean(b.website,200))return json({success:true,telegramSent:false});
   const lead={id:crypto.randomUUID(),name:clean(b.name,100),telegram:clean(b.telegram,80),type:clean(b.type,100),details:clean(b.details,3000)};
   if(!lead.name||!lead.telegram||!lead.type||!lead.details)return json({success:false,error:"Заполни все поля"},400);
   if(!/^@?[a-zA-Z0-9_]{3,32}$/.test(lead.telegram))return json({success:false,error:"Проверь Telegram username"},400);
