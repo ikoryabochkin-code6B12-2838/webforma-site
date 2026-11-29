@@ -156,9 +156,31 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
  .links{top:66px}
 }
 
+
+/* Единое компактное меню: ссылки и настройки открываются по кнопке */
+.nav{position:relative}
+.menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;width:39px;height:39px;padding:0;border-radius:11px;font-size:19px;cursor:pointer}
+.links,.links.open{
+ position:absolute!important;top:calc(100% + 10px)!important;right:0!important;left:auto!important;
+ z-index:20;width:min(290px,calc(100vw - 30px));padding:12px!important;
+ display:none;flex-direction:column!important;gap:2px!important;
+ background:var(--panel)!important;border:1px solid var(--line)!important;
+ border-radius:16px;box-shadow:0 18px 45px #0005;
+}
+.links.open{display:flex!important}
+.links>a{display:flex;align-items:center;min-height:38px;padding:9px 11px!important;border-radius:9px;color:var(--text);font-size:13px}
+.links>a:hover{background:var(--panel2);color:var(--accent)}
+.links .controls{display:grid!important;grid-template-columns:1.2fr .7fr 1.2fr;gap:6px!important;width:100%;padding-top:10px;margin-top:8px;border-top:1px solid var(--line)}
+.links .controls .pill{width:100%;min-width:0!important;max-width:none!important;min-height:34px;padding:7px 6px!important;border-radius:9px;font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.links .controls #lang{letter-spacing:0}
+@media(max-width:800px){
+ .links,.links.open{top:calc(100% + 8px)!important;left:auto!important;right:0!important}
+ .links>a{padding:10px 11px!important}
+}
+
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
-<header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a></nav><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></div></header>
+<header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></nav></div></header>
 <main id="main"><div id="home"><section class="hero">
 <div class="auth-overlay" id="authOverlay" aria-hidden="true">
  <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
