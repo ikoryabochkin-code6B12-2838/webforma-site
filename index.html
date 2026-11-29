@@ -257,6 +257,28 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
 .faq details .faq-answer{transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
 .faq details .faq-answer p{transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1),padding .24s ease}
 
+
+/* FAQ icon: animate the vertical stroke after all base FAQ rules */
+.faq details summary:after{
+ content:""!important;
+ display:inline-block;
+ float:right;
+ width:14px;
+ height:14px;
+ margin:4px 2px 0 12px;
+ background-image:linear-gradient(var(--accent),var(--accent)),linear-gradient(var(--accent),var(--accent));
+ background-repeat:no-repeat;
+ background-position:center;
+ background-size:100% 1.5px,1.5px 100%;
+ transition:background-size .38s cubic-bezier(.22,1,.36,1)!important;
+}
+.faq details[open] summary:after{
+ background-size:100% 1.5px,1.5px 0%!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .faq details summary:after{transition:none!important}
+}
+
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></nav></div></header>
