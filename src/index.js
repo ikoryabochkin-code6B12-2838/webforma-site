@@ -128,6 +128,10 @@ async function serveSite(request,env){
   html=html.replace('<form id="authForm">','<div class="social-auth" aria-label="Вход через внешние аккаунты"><div class="social-divider"><span>или продолжить через</span></div><div class="social-buttons"><a class="social-btn" href="/api/auth/google"><b class="social-g">G</b>Google</a><a class="social-btn" href="/api/auth/yandex"><b class="social-y">Я</b>Яндекс</a><a class="social-btn" href="/api/auth/vk"><b class="social-v">vk</b>VK</a></div><p class="social-note" id="socialNote">Внешний вход доступен после настройки ключей провайдеров.</p></div><form id="authForm">');
   html=html.replace("checkAuth();","const oauthQuery=new URLSearchParams(location.search);if(oauthQuery.has('auth_error')){openAuth('login');document.getElementById('authStatus').textContent='Вход через внешний сервис пока не настроен или был отменён.';document.getElementById('authStatus').classList.add('auth-status-error')}checkAuth();");
  }
+ // Исправляем верхний отступ первого экрана независимо от версии статических assets.
+ if(!html.includes("webforma-hero-gap-fix")){
+  html=html.replace("</style></head>", "/* webforma-hero-gap-fix */ #main{margin:0!important;padding:0!important} #home{margin:0!important;padding:0!important;scroll-margin-top:74px} #home>.hero{margin:0!important;padding:10px 0 60px!important;min-height:0!important;height:auto!important} #home>.hero>.wrap{margin:0 auto!important;padding:0!important;transform:none!important} #home>.hero .tag{margin:0!important} @media(max-width:800px){#home>.hero{padding-top:8px!important}} @media(max-width:520px){#home>.hero{padding-top:6px!important}}</style></head>");
+ }
  return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
 }
 
