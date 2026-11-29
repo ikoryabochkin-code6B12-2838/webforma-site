@@ -32,7 +32,56 @@ async function clearAuthAttempts(request,env){
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  await env.DB.prepare("DELETE FROM login_attempts WHERE ip=?").bind(ip).run();
 }
+
+const oauthProviders={
+ google:{id:"GOOGLE_CLIENT_ID",secret:"GOOGLE_CLIENT_SECRET",authorize:"https://accounts.google.com/o/oauth2/v2/auth",token:"https://oauth2.googleapis.com/token",userinfo:"https://openidconnect.googleapis.com/v1/userinfo",scope:"openid email profile"},
+ yandex:{id:"YANDEX_CLIENT_ID",secret:"YANDEX_CLIENT_SECRET",authorize:"https://oauth.yandex.ru/authorize",token:"https://oauth.yandex.ru/token",userinfo:"https://login.yandex.ru/info?format=json",scope:"login:info login:email"},
+ vk:{id:"VK_CLIENT_ID",secret:"VK_CLIENT_SECRET",authorize:"https://id.vk.com/authorize",token:"https://id.vk.com/oauth2/auth",userinfo:"https://id.vk.com/oauth2/user_info",scope:""}
+};
+async function pkceChallenge(verifier){return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier))))}
+function oauthRedirect(provider,ok=false){return Response.redirect(new URL(ok?"/?auth=success#home":"/?auth_error=oauth#home","https://webforma-site.ikoryabochkin.workers.dev"),302)}
+async function oauthStart(request,env,provider){
+ const cfg=oauthProviders[provider];if(!cfg||!env[cfg.id]||!env[cfg.secret])return oauthRedirect(provider,false);
+ const state=randomToken(24),verifier=randomToken(48),challenge=await pkceChallenge(verifier);
+ const url=new URL(cfg.authorize);url.searchParams.set("client_id",env[cfg.id]);url.searchParams.set("redirect_uri",new URL("/api/auth/"+provider+"/callback",request.url).href);url.searchParams.set("response_type","code");url.searchParams.set("state",state);
+ if(provider==="google"){url.searchParams.set("scope",cfg.scope);url.searchParams.set("prompt","select_account");url.searchParams.set("access_type","online")}
+ if(provider==="yandex"){url.searchParams.set("scope",cfg.scope);url.searchParams.set("code_challenge",challenge);url.searchParams.set("code_challenge_method","S256")}
+ if(provider==="vk"){url.searchParams.set("scope",cfg.scope);url.searchParams.set("code_challenge",challenge);url.searchParams.set("code_challenge_method","S256")}
+ return new Response(null,{status:302,headers:{location:url.href,"set-cookie":"__Host-wf_oauth_"+provider+"="+state+"."+verifier+"; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax","cache-control":"no-store"}});
+}
+async function oauthCallback(request,env,provider){
+ const cfg=oauthProviders[provider],url=new URL(request.url),code=url.searchParams.get("code"),state=url.searchParams.get("state"),saved=cookieValue(request,"__Host-wf_oauth_"+provider).split(".");
+ if(!cfg||!code||!state||saved.length!==2||state!==saved[0])return oauthRedirect(provider,false);
+ if(url.searchParams.get("error"))return oauthRedirect(provider,false);
+ const redirectUri=new URL("/api/auth/"+provider+"/callback",request.url).href;
+ const form=new URLSearchParams({grant_type:"authorization_code",code,client_id:env[cfg.id],client_secret:env[cfg.secret],redirect_uri:redirectUri});
+ if(provider!=="google")form.set("code_verifier",saved[1]);
+ if(provider==="vk"&&url.searchParams.get("device_id"))form.set("device_id",url.searchParams.get("device_id"));
+ const tokenRes=await fetch(cfg.token,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:form});
+ const token=await tokenRes.json();if(!tokenRes.ok||!token.access_token)throw new Error("OAuth token exchange failed: "+provider);
+ let profile;
+ if(provider==="google"){const r=await fetch(cfg.userinfo,{headers:{authorization:"Bearer "+token.access_token}});profile=await r.json();if(!r.ok||!profile.sub)throw new Error("Google profile failed")}
+ if(provider==="yandex"){const r=await fetch(cfg.userinfo,{headers:{authorization:"OAuth "+token.access_token}});profile=await r.json();if(!r.ok||!profile.id)throw new Error("Yandex profile failed")}
+ if(provider==="vk"){const r=await fetch(cfg.userinfo,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({access_token:token.access_token,client_id:env[cfg.id]})});profile=await r.json();if(!r.ok||!profile.user)throw new Error("VK profile failed");profile=profile.user}
+ const providerId=String(profile.sub||profile.id||profile.user_id||"");if(!providerId)throw new Error("OAuth provider returned no user ID");
+ let linked=await env.DB.prepare("SELECT users.id,users.email,users.display_name,users.created_at FROM oauth_accounts JOIN users ON users.id=oauth_accounts.user_id WHERE oauth_accounts.provider=? AND oauth_accounts.provider_user_id=?").bind(provider,providerId).first();
+ let user;
+ if(linked){user={id:linked.id,email:linked.email,name:linked.display_name,createdAt:linked.created_at}}
+ else{
+  const id=crypto.randomUUID(),email="oauth-"+provider+"-"+providerId+"@accounts.webforma.invalid",name=clean(profile.name||[profile.first_name,profile.last_name].filter(Boolean).join(" ")||profile.login||provider,60)||"Пользователь";
+  const hash=await passwordHash(randomToken(32));
+  await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash) VALUES (?,?,?,?)").bind(id,email,name,hash).run();
+  await env.DB.prepare("INSERT INTO oauth_accounts (id,provider,provider_user_id,user_id) VALUES (?,?,?,?)").bind(crypto.randomUUID(),provider,providerId,id).run();
+  user={id,email,name,createdAt:new Date().toISOString()};
+ }
+ const session=await createSession(user.id,env);
+ return new Response(null,{status:302,headers:{location:"/?auth=success#home","set-cookie":[sessionCookie(session),"__Host-wf_oauth_"+provider+"=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"],"cache-control":"no-store"}});
+}
+
 async function authRoute(request,env,path){
+ const oauthMatch=path.match(/^\/api\/auth\/(google|yandex|vk)(?:\/callback)?$/);
+ if(oauthMatch&&request.method==="GET"){const provider=oauthMatch[1];return path.endsWith("/callback")?oauthCallback(request,env,provider):oauthStart(request,env,provider)}
+ if(path==="/api/auth/providers"&&request.method==="GET")return json({success:true,providers:Object.fromEntries(Object.entries(oauthProviders).map(([k,v])=>[k,Boolean(env[v.id]&&env[v.secret])]))});
  if(path==="/api/auth/me"&&request.method==="GET"){const u=await currentSession(request,env);return json({success:true,user:u?publicUser(u):null})}
  if(path==="/api/auth/logout"&&request.method==="POST"){if(!sameOrigin(request))return json({error:"Недопустимый источник запроса"},403);const token=cookieValue(request,"__Host-wf_session");if(token)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(await sha256(token)).run();return new Response(JSON.stringify({success:true}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie("",0)}})}
  if((path==="/api/auth/register"||path==="/api/auth/login")&&request.method==="POST"){
