@@ -228,6 +228,29 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
 @media(max-width:520px){.project-art{height:185px}}
 
 
+/* Плавное превращение плюса в минус без смены глифа */
+.faq details summary:after{
+ content:""!important;
+ display:inline-block;
+ float:right;
+ width:14px;
+ height:14px;
+ margin:4px 2px 0 12px;
+ color:var(--accent);
+ background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);
+ background-repeat:no-repeat;
+ background-position:center;
+ background-size:100% 1.5px,1.5px 100%;
+ transform:none!important;
+ transition:background-size .28s cubic-bezier(.2,.8,.2,1),color .28s ease!important;
+}
+.faq details[open] summary:after,.faq details.faq-expanded summary:after{
+ content:""!important;
+ background-size:100% 1.5px,1.5px 0%!important;
+ transform:none!important;
+}
+@media(prefers-reduced-motion:reduce){.faq details summary:after{transition:none!important}}
+
 /* FAQ: более выразительное появление текста */
 .faq details summary:after{transition:transform .22s ease,color .22s ease}
 .faq details.faq-expanded summary:after{transform:rotate(45deg)}
