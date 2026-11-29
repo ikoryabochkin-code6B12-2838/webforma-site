@@ -315,7 +315,7 @@ document.querySelectorAll(".faq details").forEach(details=>{
   details.open=true;
   answer.textContent="";
   requestAnimationFrame(()=>details.classList.add("faq-expanded"));
-  const chars=Array.from(finalText),start=performance.now(),duration=1500;
+  const chars=Array.from(finalText),start=performance.now(),duration=1000;
   const animate=now=>{
    const progress=Math.min(1,(now-start)/duration);
    answer.textContent=chars.map((char,index)=>{
