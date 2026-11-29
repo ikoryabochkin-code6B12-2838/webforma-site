@@ -298,7 +298,7 @@ authForm.addEventListener("submit",async e=>{e.preventDefault();const button=doc
 document.getElementById("logoutBtn").addEventListener("click",async()=>{try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"})}catch{}currentUser=null;document.getElementById("accountBtn").textContent="Войти";setAuthMode("login");document.getElementById("authEmail").value="";document.getElementById("authPassword").value="";document.getElementById("authSubtitle").textContent="Ты вышел из аккаунта.";});
 
 // FAQ: японские символы постепенно превращаются в настоящий ответ.
-const faqGlyphs="アイウエオカキクケコサシスセソタチツテトナニヌネノ";
+const faqGlyphs="アイウエオカキクケコサシスセソタチツテトナニヌノαβγδεζηλμπσφωЖФЯДЖШЩЪЫЭЮ¤§¶※※∴∵≈≠±÷×∑⌁⌘⌗░▒▓╳╱╲";
 document.querySelectorAll(".faq details").forEach(details=>{
  const summary=details.querySelector("summary"),answer=details.querySelector(".faq-answer p");
  let frame=0,closeTimer=0;
