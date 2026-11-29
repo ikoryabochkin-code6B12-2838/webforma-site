@@ -13,5 +13,9 @@
       "database_name": "webforma-db",
       "database_id": "8f86d064-f8cf-41f3-84a0-71c95dab2f5b"
     }
-  ]
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
+  }
 }
