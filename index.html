@@ -82,7 +82,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error(result.error || "Ошибка отправки");
     }
 
-    status.textContent = "Заявка отправлена! Скоро свяжемся с тобой.";
+    status.textContent = result.telegramSent ? "Заявка отправлена! Скоро свяжемся с тобой." : "Заявка сохранена. Уведомление в Telegram пока не настроено.";
     status.style.color = "#c5ff50";
     form.reset();
 
