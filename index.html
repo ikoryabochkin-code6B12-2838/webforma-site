@@ -67,6 +67,17 @@ body{
 @media(max-width:520px){#home>.hero{padding-top:18px!important}}
 
 .social-auth{margin:18px 0 4px}.social-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:11px;margin:12px 0}.social-divider:before,.social-divider:after{content:"";height:1px;background:var(--line);flex:1}.social-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.social-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:12px;font-weight:750;text-decoration:none;transition:border-color .2s,transform .2s}.social-btn:hover{border-color:var(--accent);transform:translateY(-2px)}.social-btn b{font-size:16px}.social-g{color:#4285f4}.social-y{color:#fc3f1d}.social-v{color:#2787f5;font-size:13px!important}.social-note{font-size:10px;color:var(--muted);margin:8px 0 0;text-align:center}
+
+/* WEBFORMA: definitive first-screen spacing fix */
+body>header.bar{margin:0!important}
+body>main#main{display:block!important;margin:0!important;padding:0!important}
+body>main#main>#home{display:block!important;margin:0!important;padding:0!important}
+body>main#main>#home>section.hero{display:block!important;position:relative!important;height:auto!important;min-height:0!important;margin:0!important;padding:0 0 60px!important}
+body>main#main>#home>section.hero>.wrap{display:block!important;margin:0 auto!important;padding:0!important;transform:none!important}
+body>main#main>#home>section.hero>.wrap>.tag{display:block!important;margin:0!important;padding:0!important}
+body>main#main>#home>section.hero:after{pointer-events:none!important}
+@media(max-width:800px){body>main#main>#home>section.hero{padding-top:0!important}}
+@media(max-width:520px){body>main#main>#home>section.hero{padding-top:0!important}}
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a></nav><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></div></header>
