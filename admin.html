@@ -1,51 +1,25 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Админ-панель — ВЕБ/ФОРМА</title>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Админ-панель — ВЕБ/ФОРМА</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#10110f;color:#f5f5f0;font:15px Arial,sans-serif}
-header{padding:22px 6%;border-bottom:1px solid #30312c;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:23px;font-weight:900;color:#c5ff50}main{max-width:1100px;margin:45px auto;padding:0 20px}
-h1{font-size:clamp(30px,5vw,48px);margin:0 0 8px}p{color:#999}
-button{border:0;border-radius:9px;padding:11px 15px;background:#c5ff50;color:#111;font-weight:700;cursor:pointer}
-#login{margin:45px auto;max-width:420px;background:#1a1b18;padding:25px;border-radius:16px}
-input{width:100%;padding:14px;background:#10110f;border:1px solid #41423c;border-radius:9px;color:white;margin:12px 0}
-.lead{background:#1a1b18;border:1px solid #30312c;border-radius:14px;padding:20px;margin:14px 0}
-.meta{color:#a6a69e;font-size:13px}.tag{color:#c5ff50;font-weight:bold}.details{white-space:pre-wrap;line-height:1.55;color:#ddd}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.secondary{background:#333;color:#fff}
-.hidden{display:none!important}
-</style></head>
-<body>
-<header><div class="logo">ВЕБ/ФОРМА.</div><a href="/" style="color:#c5ff50">← На сайт</a></header>
-<main><h1>Заявки</h1><p>Панель управления входящими заявками</p>
-<section id="login"><h2>Вход администратора</h2><input id="password" type="password" placeholder="Пароль администратора"><button id="loginBtn">Войти</button><p id="loginError"></p></section>
-<section id="dashboard" class="hidden"><button id="refresh">Обновить список</button><div id="list"></div></section>
-</main>
+*{box-sizing:border-box}body{margin:0;background:#10110f;color:#f5f5f0;font:15px Arial,sans-serif}header{padding:22px 6%;border-bottom:1px solid #30312c;display:flex;justify-content:space-between;align-items:center}.logo{font-size:23px;font-weight:900;color:#c5ff50}main{max-width:1100px;margin:40px auto;padding:0 20px}h1{font-size:clamp(30px,5vw,46px);margin:0 0 8px}h2{margin-top:0}p,.muted{color:#999}button{border:0;border-radius:9px;padding:11px 15px;background:#c5ff50;color:#111;font-weight:700;cursor:pointer}button:disabled{opacity:.5}input,textarea{width:100%;padding:13px;background:#10110f;border:1px solid #41423c;border-radius:9px;color:white;margin:8px 0;font:inherit}textarea{min-height:90px;resize:vertical}.panel,.lead,.work{background:#1a1b18;border:1px solid #30312c;border-radius:14px;padding:20px;margin:14px 0}.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:25px 0}.secondary{background:#333;color:#fff}.danger{background:#9e3434;color:white}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.meta{color:#aaa;font-size:13px}.tag{color:#c5ff50;font-weight:bold}.details{white-space:pre-wrap;line-height:1.55;color:#ddd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.work img{width:100%;height:150px;object-fit:cover;border-radius:9px;background:#292a26}.work h3{margin-bottom:6px}label{display:block;margin-top:10px;color:#ccc}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+</style></head><body>
+<header><div class="logo">ВЕБ/ФОРМА.</div><a href="/" style="color:#c5ff50">← На сайт</a></header><main>
+<h1>Панель управления</h1><p>Заявки и портфолио в одном месте.</p>
+<section id="login" class="panel"><h2>Вход администратора</h2><input id="password" type="password" placeholder="Пароль администратора"><button id="loginBtn">Войти</button><p id="loginError"></p></section>
+<section id="dashboard" class="hidden"><div class="tabs"><button data-tab="leads">Заявки</button><button data-tab="portfolio" class="secondary">Портфолио</button><button id="refresh" class="secondary">Обновить</button></div>
+<section id="leadsTab"><div id="leadsList"></div></section>
+<section id="portfolioTab" class="hidden"><div class="panel"><h2 id="formTitle">Добавить работу</h2><form id="workForm"><input type="hidden" id="workId"><div class="formgrid"><label>Название<input id="workTitle" required maxlength="120"></label><label>Категория<input id="workCategory" maxlength="80" placeholder="Лендинг, магазин..."></label><label>Ссылка на изображение<input id="workImage" type="url" placeholder="https://..."></label><label>Ссылка на проект<input id="workUrl" type="url" placeholder="https://..."></label></div><label>Описание<textarea id="workDescription" maxlength="1500"></textarea></label><div class="actions"><button type="submit">Сохранить работу</button><button type="button" id="cancelEdit" class="secondary">Очистить</button></div><p id="workMessage"></p></form></div><div id="portfolioList" class="grid"></div></section>
+</section></main>
 <script>
 let adminPassword="";
-const login=document.getElementById("login"),dashboard=document.getElementById("dashboard"),list=document.getElementById("list");
-async function load(){
- const r=await fetch("/api/admin/leads",{headers:{"x-admin-password":adminPassword}});
- if(!r.ok)throw new Error("Неверный пароль или нет доступа");
- const data=await r.json(); login.classList.add("hidden");dashboard.classList.remove("hidden");
- list.innerHTML="";
- if(!data.leads.length){list.textContent="Пока заявок нет.";return;}
- for(const lead of data.leads){
-  const card=document.createElement("article");card.className="lead";
-  const title=document.createElement("h3");title.textContent=lead.name+" — "+lead.type;
-  const meta=document.createElement("div");meta.className="meta";meta.textContent=lead.telegram+" · "+lead.created_at;
-  const details=document.createElement("p");details.className="details";details.textContent=lead.details;
-  const state=document.createElement("div");state.className="meta tag";state.textContent="Статус: "+lead.status;
-  const actions=document.createElement("div");actions.className="actions";
-  for(const [status,label] of [["new","Новая"],["in_progress","В работе"],["done","Готово"]]){
-   const b=document.createElement("button");b.className=status==="new"?"secondary":"";
-   b.textContent=label;b.onclick=async()=>{await fetch("/api/admin/status",{method:"POST",headers:{"content-type":"application/json","x-admin-password":adminPassword},body:JSON.stringify({id:lead.id,status})});await load();};
-   actions.append(b);
-  }
-  card.append(title,meta,details,state,actions);list.append(card);
- }
-}
-document.getElementById("loginBtn").onclick=async()=>{adminPassword=document.getElementById("password").value;try{await load();}catch(e){document.getElementById("loginError").textContent=e.message;}};
-document.getElementById("refresh").onclick=()=>load().catch(e=>alert(e.message));
+const $=id=>document.getElementById(id);
+async function api(path,options={}){const r=await fetch(path,{...options,headers:{"content-type":"application/json","x-admin-password":adminPassword,...options.headers}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Ошибка запроса");return d}
+function showTab(tab){$("leadsTab").classList.toggle("hidden",tab!=="leads");$("portfolioTab").classList.toggle("hidden",tab!=="portfolio");document.querySelectorAll("[data-tab]").forEach(b=>b.className=b.dataset.tab===tab?"":"secondary")}
+async function loadLeads(){const d=await api("/api/admin/leads");const root=$("leadsList");root.replaceChildren();if(!d.leads.length){root.textContent="Пока заявок нет.";return}for(const lead of d.leads){const card=document.createElement("article");card.className="lead";const h=document.createElement("h3");h.textContent=lead.name+" — "+lead.type;const meta=document.createElement("div");meta.className="meta";meta.textContent=lead.telegram+" · "+lead.created_at;const desc=document.createElement("p");desc.className="details";desc.textContent=lead.details;const state=document.createElement("p");state.className="tag";state.textContent="Статус: "+({new:"Новая",in_progress:"В работе",done:"Готово"}[lead.status]||lead.status);const actions=document.createElement("div");actions.className="actions";for(const [status,label] of [["new","Новая"],["in_progress","В работе"],["done","Готово"]]){const b=document.createElement("button");b.className="secondary";b.textContent=label;b.onclick=async()=>{try{await api("/api/admin/status",{method:"POST",body:JSON.stringify({id:lead.id,status})});await loadLeads()}catch(e){alert(e.message)}};actions.append(b)}const del=document.createElement("button");del.className="danger";del.textContent="Удалить заявку";del.onclick=async()=>{if(!confirm("Точно удалить эту заявку?"))return;try{await api("/api/admin/lead/delete",{method:"POST",body:JSON.stringify({id:lead.id})});await loadLeads()}catch(e){alert(e.message)}};actions.append(del);card.append(h,meta,desc,state,actions);root.append(card)}}
+function clearWork(){$("workForm").reset();$("workId").value="";$("formTitle").textContent="Добавить работу";$("workMessage").textContent=""}
+async function loadPortfolio(){const d=await api("/api/admin/portfolio");const root=$("portfolioList");root.replaceChildren();if(!d.items.length){root.textContent="Портфолио пока пустое — добавь первую работу выше.";return}for(const item of d.items){const card=document.createElement("article");card.className="work";if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title;img.loading="lazy";card.append(img)}const h=document.createElement("h3");h.textContent=item.title;const cat=document.createElement("div");cat.className="meta";cat.textContent=item.category||"Без категории";const desc=document.createElement("p");desc.textContent=item.description;const actions=document.createElement("div");actions.className="actions";const edit=document.createElement("button");edit.className="secondary";edit.textContent="Изменить";edit.onclick=()=>{$("workId").value=item.id;$("workTitle").value=item.title;$("workCategory").value=item.category;$("workImage").value=item.image_url;$("workUrl").value=item.project_url;$("workDescription").value=item.description;$("formTitle").textContent="Редактировать работу";window.scrollTo({top:0,behavior:"smooth"})};const del=document.createElement("button");del.className="danger";del.textContent="Удалить";del.onclick=async()=>{if(!confirm("Удалить работу из портфолио?"))return;try{await api("/api/admin/portfolio/delete",{method:"POST",body:JSON.stringify({id:item.id})});await loadPortfolio()}catch(e){alert(e.message)}};actions.append(edit,del);card.append(h,cat,desc,actions);if(item.project_url){const a=document.createElement("a");a.href=item.project_url;a.target="_blank";a.rel="noopener";a.textContent="Открыть проект";a.style.color="#c5ff50";card.append(a)}root.append(card)}}
+async function refresh(){await Promise.all([loadLeads(),loadPortfolio()])}
+$("loginBtn").onclick=async()=>{adminPassword=$("password").value;try{await refresh();$("login").classList.add("hidden");$("dashboard").classList.remove("hidden")}catch(e){$("loginError").textContent=e.message}};
+$("refresh").onclick=()=>refresh().catch(e=>alert(e.message));document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));$("cancelEdit").onclick=clearWork;
+$("workForm").onsubmit=async e=>{e.preventDefault();const id=$("workId").value;const payload={id,title:$("workTitle").value,category:$("workCategory").value,description:$("workDescription").value,image_url:$("workImage").value,project_url:$("workUrl").value};try{await api("/api/admin/portfolio/save",{method:"POST",body:JSON.stringify(payload)});clearWork();$("workMessage").textContent="Работа сохранена!";await loadPortfolio()}catch(err){$("workMessage").textContent=err.message}};
 </script></body></html>
