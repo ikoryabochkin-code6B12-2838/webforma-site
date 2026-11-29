@@ -16,11 +16,28 @@ async function currentSession(request,env){const token=cookieValue(request,"__Ho
 function sessionCookie(token,maxAge=2592000){return "__Host-wf_session="+token+"; Path=/; Max-Age="+maxAge+"; HttpOnly; Secure; SameSite=Lax"}
 async function createSession(userId,env){const token=randomToken(32),sid=await sha256(token);await env.DB.prepare("INSERT INTO sessions (id,user_id,expires_at) VALUES (?,?,datetime('now','+30 days'))").bind(sid,userId).run();return token}
 function publicUser(user){return {id:user.id,email:user.email,name:user.name,createdAt:user.createdAt}}
+async function bumpAuthAttempts(request,env){
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ const now=Math.floor(Date.now()/1000);
+ const row=await env.DB.prepare("SELECT count,window_started FROM login_attempts WHERE ip=?").bind(ip).first();
+ if(!row||now-Number(row.window_started)>=900){
+  await env.DB.prepare("INSERT INTO login_attempts (ip,count,window_started) VALUES (?,1,?) ON CONFLICT(ip) DO UPDATE SET count=1,window_started=excluded.window_started").bind(ip,now).run();
+  return false;
+ }
+ if(Number(row.count)>=10)return true;
+ await env.DB.prepare("UPDATE login_attempts SET count=count+1 WHERE ip=?").bind(ip).run();
+ return false;
+}
+async function clearAuthAttempts(request,env){
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ await env.DB.prepare("DELETE FROM login_attempts WHERE ip=?").bind(ip).run();
+}
 async function authRoute(request,env,path){
  if(path==="/api/auth/me"&&request.method==="GET"){const u=await currentSession(request,env);return json({success:true,user:u?publicUser(u):null})}
  if(path==="/api/auth/logout"&&request.method==="POST"){if(!sameOrigin(request))return json({error:"Недопустимый источник запроса"},403);const token=cookieValue(request,"__Host-wf_session");if(token)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(await sha256(token)).run();return new Response(JSON.stringify({success:true}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie("",0)}})}
  if((path==="/api/auth/register"||path==="/api/auth/login")&&request.method==="POST"){
   if(!sameOrigin(request))return json({error:"Недопустимый источник запроса"},403);
+  if(await bumpAuthAttempts(request,env))return json({error:"Слишком много попыток. Подожди 15 минут и попробуй снова."},429);
   let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}
   const email=clean(b.email,254).toLowerCase(),password=typeof b.password==="string"?b.password:"";
   if(!email.includes("@")||email.includes(" ")||email.lastIndexOf(".")<email.indexOf("@")+2||email.endsWith("."))return json({error:"Укажи корректную электронную почту"},400);
@@ -37,6 +54,7 @@ async function authRoute(request,env,path){
    user={id:row.id,email:row.email,name:row.display_name,createdAt:row.created_at};
   }
   const token=await createSession(user.id,env);
+  await clearAuthAttempts(request,env);
   return new Response(JSON.stringify({success:true,user:publicUser(user)}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)}});
  }
  return null;
@@ -54,7 +72,7 @@ export default {async fetch(request,env){
  if(path==="/admin"||path==="/admin/")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
  if(path==="/api/health"&&request.method==="GET"){try{await env.DB.prepare("SELECT 1").first();return json({ok:true,database:true})}catch{return json({ok:false,database:false},503)}}
  if(path==="/api/portfolio"&&request.method==="GET"){try{const r=await env.DB.prepare("SELECT id,title,category,description,image_url,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 60").all();return json({success:true,items:r.results||[]})}catch{return json({success:false,items:[]},500)}}
- if(path.startsWith("/api/auth/")){const response=await authRoute(request,env,path);if(response)return response;return json({error:"Not found"},404)}
+ if(path.startsWith("/api/auth/")){try{const response=await authRoute(request,env,path);if(response)return response;return json({error:"Not found"},404)}catch(error){return json({error:"Сервис авторизации временно недоступен. Попробуй ещё раз позже."},500)}}
  if(path==="/api/lead"&&request.method==="POST"){
   let b;try{b=await request.json()}catch{return json({success:false,error:"Некорректный JSON"},400)}
   if(clean(b.website,200))return json({success:true,telegramSent:false});
