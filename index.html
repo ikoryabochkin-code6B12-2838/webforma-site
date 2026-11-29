@@ -178,6 +178,35 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
  .links>a{padding:10px 11px!important}
 }
 
+
+/* Быстрые, но плавные анимации интерфейса */
+*,*::before,*::after{
+  transition-duration:.22s!important;
+  transition-delay:.035s!important;
+}
+.reveal{
+  transition-duration:.38s!important;
+}
+.faq details .faq-answer{
+  transition-duration:.26s!important;
+}
+.faq details .faq-answer p{
+  transition-duration:.2s!important;
+}
+.auth-modal{
+  transition-duration:.28s!important;
+}
+.auth-overlay{
+  transition-duration:.22s!important;
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    transition-duration:.01ms!important;
+    transition-delay:0ms!important;
+    animation-duration:.01ms!important;
+  }
+}
+
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></nav></div></header>
