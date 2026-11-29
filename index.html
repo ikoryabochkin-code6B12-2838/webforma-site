@@ -44,13 +44,16 @@ a,button,.card,.project,.pill,.btn,summary{transition-duration:.28s}
 @media(prefers-reduced-motion:reduce){.faq details .faq-answer,.faq details .faq-answer p{transition:none!important}}
 
 /* Тонкая фоновая сетка и компактный отступ первого экрана */
-:root{--grid-line:rgba(0,0,0,.20)}
-:root.light{--grid-line:rgba(0,0,0,.055)}
+:root{--grid-line:rgba(0,0,0,.20);--grid-edge:rgba(255,255,255,.11)}
+:root.light{--grid-line:rgba(0,0,0,.055);--grid-edge:rgba(0,0,0,.035)}
 body{
  background-color:var(--bg);
- background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
- background-size:28px 28px;
- background-attachment:fixed;
+ background-image:
+  linear-gradient(90deg,var(--grid-edge),transparent 24%,transparent 76%,var(--grid-edge)),
+  linear-gradient(var(--grid-line) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+ background-size:100% 100%,28px 28px,28px 28px;
+ background-attachment:scroll;
 }
 .hero{padding-top:46px}
 @media(max-width:800px){.hero{padding-top:34px}}
