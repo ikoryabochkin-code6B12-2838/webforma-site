@@ -1,0 +1,28 @@
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // API: проверка подключения базы
+    if (url.pathname === "/api/health") {
+      try {
+        const result = await env.DB.prepare(
+          "SELECT 1 AS connected"
+        ).first();
+
+        return Response.json({
+          ok: true,
+          database: result?.connected === 1
+        });
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          error: "Database connection failed"
+        }, { status: 500 });
+      }
+    }
+
+    // Остальные запросы обслуживает сайт
+    return env.ASSETS.fetch(request);
+  }
+};
