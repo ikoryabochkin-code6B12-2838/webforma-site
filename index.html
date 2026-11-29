@@ -227,6 +227,13 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
 .project-art>span,.project-art>small{position:relative;z-index:1}
 @media(max-width:520px){.project-art{height:185px}}
 
+
+/* FAQ: более выразительное появление текста */
+.faq details summary:after{transition:transform .22s ease,color .22s ease}
+.faq details.faq-expanded summary:after{transform:rotate(45deg)}
+.faq details .faq-answer{transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
+.faq details .faq-answer p{transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1),padding .24s ease}
+
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></nav></div></header>
@@ -261,7 +268,7 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
 <section class="section" id="process"><div class="wrap"><div class="head"><div><div class="eyebrow" data-t="k2">ПРОЦЕСС</div><h2 data-t="hProcess">От идеи до запуска.</h2></div><p class="intro" data-t="introProcess">Понятные этапы, прозрачное общение и результат, который можно открыть на любом устройстве.</p></div><div class="steps"><div class="step reveal"><div class="num">01 / BRIEF</div><h3 data-t="p1">Знакомимся</h3><p data-t="pp1">Обсуждаем задачу, аудиторию и пожелания.</p></div><div class="step reveal"><div class="num">02 / DESIGN</div><h3 data-t="p2">Продумываем</h3><p data-t="pp2">Собираем структуру, стиль и визуальную концепцию.</p></div><div class="step reveal"><div class="num">03 / BUILD</div><h3 data-t="p3">Создаём</h3><p data-t="pp3">Разрабатываем страницы и проверяем адаптивность.</p></div><div class="step reveal"><div class="num">04 / LAUNCH</div><h3 data-t="p4">Запускаем</h3><p data-t="pp4">Публикуем сайт и проверяем, что всё работает.</p></div></div></div></section>
 <section class="section" id="about"><div class="wrap"><div class="feature reveal"><div><div class="eyebrow" data-t="k3">НАШ ПОДХОД</div><h3 data-t="aboutTitle">Не просто страница в интернете. Точка роста твоей идеи.</h3><p data-t="aboutText">Хороший сайт должен быть красивым, понятным и полезным. Мы уделяем внимание не только визуалу, но и логике: чтобы посетитель быстро находил нужное, а владелец мог получать обращения.</p><a class="btn primary" href="#contact" data-t="aboutCta">Начать обсуждение ↗</a></div><div class="preview"><div style="font-size:11px;letter-spacing:2px;color:#c5ff50">WEB / FORMA — DIGITAL STUDIO</div><div class="big" data-html="mock">Идеи<br>становятся<br><span>сайтами.</span></div><div class="line"></div></div></div></div></section>
 <section class="section"><div class="wrap faq"><div><div class="eyebrow" data-t="k4">FAQ</div><h2 data-t="faqTitle">Частые вопросы.</h2><p class="intro" data-t="faqIntro">Коротко о том, что обычно важно перед стартом.</p></div><div>
-<details open class="faq-expanded"><summary data-t="q1">Сколько стоит создание сайта?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a1">Стоимость зависит от количества страниц, функций и сложности дизайна. Опишешь задачу — обсудим подходящий объём и оценку.</p></div></div></details>
+<details><summary data-t="q1">Сколько стоит создание сайта?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a1">Стоимость зависит от количества страниц, функций и сложности дизайна. Опишешь задачу — обсудим подходящий объём и оценку.</p></div></div></details>
 <details><summary data-t="q2">Сайт будет работать на телефоне?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a2">Да, страницы проектируются адаптивно для смартфонов, планшетов и компьютеров.</p></div></div></details>
 <details><summary data-t="q3">Можно ли потом обновлять сайт?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a3">Да. Возможность дальнейшего редактирования и нужные инструменты можно предусмотреть при разработке.</p></div></div></details>
 <details><summary data-t="q4">Как оставить заявку?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a4">Заполни форму ниже. Заявка отправится через сайт, а уведомление придёт в Telegram.</p></div></div></details>
@@ -290,8 +297,38 @@ document.getElementById("showRegister").addEventListener("click",()=>setAuthMode
 authForm.addEventListener("submit",async e=>{e.preventDefault();const button=document.getElementById("authSubmit"),status=document.getElementById("authStatus"),payload={email:document.getElementById("authEmail").value.trim(),password:document.getElementById("authPassword").value};if(authMode==="register")payload.name=document.getElementById("authName").value.trim();button.disabled=true;status.textContent="Подождите…";status.classList.remove("auth-status-error");try{const r=await fetch("/api/auth/"+authMode,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const raw=await r.text();let d;try{d=JSON.parse(raw)}catch{throw new Error("Сервер вернул неожиданный ответ. Обнови страницу и попробуй снова.")}if(!r.ok||!d.success)throw new Error(d.error||"Не удалось выполнить запрос");showAccount(d.user);document.getElementById("authPassword").value="";document.getElementById("authName").value="";status.textContent="";}catch(err){status.textContent=err.message||"Не удалось выполнить запрос";status.classList.add("auth-status-error")}finally{button.disabled=false}});
 document.getElementById("logoutBtn").addEventListener("click",async()=>{try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"})}catch{}currentUser=null;document.getElementById("accountBtn").textContent="Войти";setAuthMode("login");document.getElementById("authEmail").value="";document.getElementById("authPassword").value="";document.getElementById("authSubtitle").textContent="Ты вышел из аккаунта.";});
 
-// FAQ: плавное раскрытие и закрытие ответов.
-document.querySelectorAll(".faq details").forEach(details=>{const summary=details.querySelector("summary");summary.addEventListener("click",event=>{event.preventDefault();if(details.classList.contains("faq-expanded")){details.classList.remove("faq-expanded");window.setTimeout(()=>{if(!details.classList.contains("faq-expanded"))details.open=false},490)}else{details.open=true;requestAnimationFrame(()=>details.classList.add("faq-expanded"))}})});
+// FAQ: ответы проявляются из короткой анимации случайных символов.
+const faqGlyphs="アイウエオカキクケコサシスセソタチツテトナニヌネノ";
+document.querySelectorAll(".faq details").forEach(details=>{
+ const summary=details.querySelector("summary"),answer=details.querySelector(".faq-answer p");
+ let frame=0,closeTimer=0;
+ summary.addEventListener("click",event=>{
+  event.preventDefault();
+  cancelAnimationFrame(frame);clearTimeout(closeTimer);
+  if(details.classList.contains("faq-expanded")){
+   details.classList.remove("faq-expanded");
+   closeTimer=window.setTimeout(()=>{if(!details.classList.contains("faq-expanded"))details.open=false},280);
+   return;
+  }
+  const finalText=answer.dataset.finalText||answer.textContent;
+  answer.dataset.finalText=finalText;
+  details.open=true;
+  answer.textContent="";
+  requestAnimationFrame(()=>details.classList.add("faq-expanded"));
+  const chars=Array.from(finalText),start=performance.now(),duration=620;
+  const animate=now=>{
+   const progress=Math.min(1,(now-start)/duration);
+   const revealed=Math.floor(chars.length*progress);
+   answer.textContent=chars.map((char,index)=>{
+    if(index<revealed||char===" "||char==="."||char===","||char==="—")return char;
+    return Math.random()<progress*.65?char:faqGlyphs[Math.floor(Math.random()*faqGlyphs.length)];
+   }).join("");
+   if(progress<1)frame=requestAnimationFrame(animate);
+   else answer.textContent=finalText;
+  };
+  frame=requestAnimationFrame(animate);
+ });
+});
 fetch("/api/auth/providers",{cache:"no-store"}).then(r=>r.json()).then(d=>{const p=d.providers||{};for(const [k,on] of Object.entries(p)){const a=document.querySelector('.social-btn[href="/api/auth/'+k+'"]');if(a&&!on){a.addEventListener("click",e=>{e.preventDefault();document.getElementById("socialNote").textContent="Для этого способа входа ещё не добавлены ключи приложения."})}}}).catch(()=>{});const authParams=new URLSearchParams(location.search);if(authParams.has("auth_error")){openAuth("login");document.getElementById("authStatus").textContent="Вход через внешний сервис пока не настроен или был отменён.";document.getElementById("authStatus").classList.add("auth-status-error")}if(authParams.get("auth")==="success"){openAuth("login");}
 checkAuth();
 let lang=localStorage.getItem("webforma-lang")==="en"?"en":"ru";const root=document.documentElement;if(localStorage.getItem("webforma-theme")==="light")root.classList.add("light");function setLang(v){lang=v;localStorage.setItem("webforma-lang",v);root.lang=v;document.querySelectorAll("[data-t]").forEach(el=>{const k=el.dataset.t;if(translations[v][k])el.textContent=translations[v][k]});document.querySelectorAll("[data-html]").forEach(el=>{const k=el.dataset.html;if(translations[v][k])el.innerHTML=translations[v][k]});document.getElementById("lang").textContent=v==="ru"?"EN":"RU";document.getElementById("name").placeholder=translations[v].placeholderName;document.getElementById("details").placeholder=translations[v].placeholderDetails;document.getElementById("theme").textContent=root.classList.contains("light")?translations[v].themeDark:translations[v].themeLight;document.querySelectorAll("#type option").forEach(o=>{if(o.value)o.textContent=({ru:{"Лендинг":"Лендинг","Сайт для бизнеса":"Сайт для бизнеса","Интернет-магазин":"Интернет-магазин","Портфолио":"Портфолио","Редизайн":"Редизайн","Другое":"Другое"},en:{"Лендинг":"Landing page","Сайт для бизнеса":"Business website","Интернет-магазин":"Online store","Портфолио":"Portfolio","Редизайн":"Redesign","Другое":"Other"}})[v][o.value]})}document.getElementById("lang").addEventListener("click",()=>{setLang(lang==="ru"?"en":"ru");loadPortfolio()});document.getElementById("theme").addEventListener("click",()=>{root.classList.toggle("light");localStorage.setItem("webforma-theme",root.classList.contains("light")?"light":"dark");document.getElementById("theme").textContent=root.classList.contains("light")?translations[lang].themeDark:translations[lang].themeLight});setLang("ru");
