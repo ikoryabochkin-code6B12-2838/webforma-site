@@ -97,6 +97,13 @@ body>main#main>#home>section.hero>.wrap>.tag{display:block!important;margin:0!im
 body>main#main>#home>section.hero:after{pointer-events:none!important}
 @media(max-width:800px){body>main#main>#home>section.hero{padding-top:0!important}}
 @media(max-width:520px){body>main#main>#home>section.hero{padding-top:0!important}}
+
+/* FIX: закрытая форма авторизации не должна перехватывать клики по hero */
+.auth-overlay:not(.open),
+.auth-overlay:not(.open) *{pointer-events:none!important}
+.auth-overlay.open{pointer-events:none!important}
+.auth-overlay.open>.auth-modal,
+.auth-overlay.open>.auth-modal *{pointer-events:auto}
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a></nav><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></div></header>
