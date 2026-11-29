@@ -58,6 +58,13 @@ body{
 .hero{padding-top:46px}
 @media(max-width:800px){.hero{padding-top:34px}}
 @media(max-width:520px){.hero{padding-top:26px}}
+
+/* Жёсткая фиксация начала первого экрана сразу под шапкой */
+#main,#home{margin:0!important;padding:0!important}
+#home>.hero{display:block!important;position:relative!important;height:auto!important;min-height:0!important;margin:0!important;padding:22px 0 60px!important}
+#home>.hero>.wrap{margin:0 auto!important;padding:0!important;transform:none!important}
+#home>.hero .tag{margin-top:0!important}
+@media(max-width:520px){#home>.hero{padding-top:18px!important}}
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a></nav><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><div class="controls"><button class="pill" id="accountBtn" type="button">Войти</button><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></div></header>
