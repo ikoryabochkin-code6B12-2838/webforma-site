@@ -9,3 +9,11 @@ CREATE TABLE IF NOT EXISTS analytics_daily (
  PRIMARY KEY (day, visitor_hash)
 );
 CREATE INDEX IF NOT EXISTS idx_analytics_daily_day ON analytics_daily(day);
+CREATE TABLE IF NOT EXISTS analytics_pages_daily (
+ day TEXT NOT NULL,
+ visitor_hash TEXT NOT NULL,
+ path TEXT NOT NULL,
+ views INTEGER NOT NULL DEFAULT 1,
+ PRIMARY KEY (day, visitor_hash, path)
+);
+CREATE INDEX IF NOT EXISTS idx_analytics_pages_day ON analytics_pages_daily(day);
