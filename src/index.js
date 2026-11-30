@@ -152,7 +152,8 @@ export default {async fetch(request,env){
   if(!/^[A-Za-z0-9_-]{32,64}$/.test(visitor)){visitor=randomToken(24);headers["set-cookie"]="__Host-wf_visitor="+visitor+"; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax"}
   const visitorHash=await sha256(visitor),day=new Date().toISOString().slice(0,10),now=new Date().toISOString();
   try{
-   await env.DB.prepare("INSERT INTO analytics_daily (day,visitor_hash,views,country,referrer,last_path,last_seen) VALUES (?,?,1,?,?,?,?,?) ON CONFLICT(day,visitor_hash) DO UPDATE SET views=analytics_daily.views+1,country=excluded.country,referrer=CASE WHEN excluded.referrer<>'' THEN excluded.referrer ELSE analytics_daily.referrer END,last_path=excluded.last_path,last_seen=excluded.last_seen").bind(day,visitorHash,country,referrer,pathName,now).run();
+   await env.DB.prepare("INSERT INTO analytics_daily (day,visitor_hash,views,country,referrer,last_path,last_seen) VALUES (?,?,1,?,?,?,?) ON CONFLICT(day,visitor_hash) DO UPDATE SET views=analytics_daily.views+1,country=excluded.country,referrer=CASE WHEN excluded.referrer<>'' THEN excluded.referrer ELSE analytics_daily.referrer END,last_path=excluded.last_path,last_seen=excluded.last_seen").bind(day,visitorHash,country,referrer,pathName,now).run();
+   await env.DB.prepare("INSERT INTO analytics_pages_daily (day,visitor_hash,path,views) VALUES (?,?,?,1) ON CONFLICT(day,visitor_hash,path) DO UPDATE SET views=analytics_pages_daily.views+1").bind(day,visitorHash,pathName).run();
    return new Response(JSON.stringify({success:true}),{headers:{...headers,"content-type":"application/json; charset=utf-8"}});
   }catch(error){console.error("ANALYTICS_WRITE_ERROR",error);return json({success:false},503)}
  }
@@ -169,10 +170,10 @@ export default {async fetch(request,env){
   if(!authorized(request,env))return json({error:"Нет доступа"},401);
   if(path==="/api/admin/analytics"&&request.method==="GET"){
    const requested=Number(url.searchParams.get("days")||30),days=Math.max(7,Math.min(90,Number.isFinite(requested)?Math.floor(requested):30));
-   const summary=await env.DB.prepare("SELECT COALESCE(SUM(views),0) AS pageviews,COUNT(*) AS unique_visitors FROM analytics_daily WHERE day>=date('now',?)").bind("-"+(days-1)+" days").first();
+   const summary=await env.DB.prepare("SELECT COALESCE(SUM(views),0) AS pageviews,COUNT(DISTINCT visitor_hash) AS unique_visitors FROM analytics_daily WHERE day>=date('now',?)").bind("-"+(days-1)+" days").first();
    const series=await env.DB.prepare("SELECT day,SUM(views) AS views,COUNT(*) AS visitors FROM analytics_daily WHERE day>=date('now',?) GROUP BY day ORDER BY day").bind("-"+(days-1)+" days").all();
-   const countries=await env.DB.prepare("SELECT country,COUNT(*) AS visitors FROM analytics_daily WHERE day>=date('now',?) GROUP BY country ORDER BY visitors DESC LIMIT 8").bind("-"+(days-1)+" days").all();
-   const pages=await env.DB.prepare("SELECT last_path AS path,SUM(views) AS views FROM analytics_daily WHERE day>=date('now',?) GROUP BY last_path ORDER BY views DESC LIMIT 8").bind("-"+(days-1)+" days").all();
+   const countries=await env.DB.prepare("SELECT country,COUNT(DISTINCT visitor_hash) AS visitors FROM analytics_daily WHERE day>=date('now',?) GROUP BY country ORDER BY visitors DESC LIMIT 8").bind("-"+(days-1)+" days").all();
+   const pages=await env.DB.prepare("SELECT path,SUM(views) AS views FROM analytics_pages_daily WHERE day>=date('now',?) GROUP BY path ORDER BY views DESC LIMIT 8").bind("-"+(days-1)+" days").all();
    return json({success:true,days,summary:summary||{pageviews:0,unique_visitors:0},series:series.results||[],countries:countries.results||[],pages:pages.results||[]});
   }
   if(path==="/api/admin/leads"&&request.method==="GET"){const r=await env.DB.prepare("SELECT id,name,telegram,type,details,status,created_at FROM leads ORDER BY created_at DESC LIMIT 200").all();return json({success:true,leads:r.results||[]})}
