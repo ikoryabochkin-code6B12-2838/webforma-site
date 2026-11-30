@@ -51,10 +51,12 @@ async function oauthStart(request,env,provider){
 }
 async function oauthCallback(request,env,provider){
  const cfg=oauthProviders[provider],url=new URL(request.url),code=url.searchParams.get("code"),state=url.searchParams.get("state"),saved=cookieValue(request,"__Host-wf_oauth_"+provider).split(".");
- if(!cfg||!code||!state||saved.length!==2||state!==saved[0])return oauthRedirect(provider,false);
- if(url.searchParams.get("error"))return oauthRedirect(provider,false);
+ if(!cfg)return oauthRedirect(provider,false);
+ if(url.searchParams.get("error")){console.error("OAuth provider returned an error:",provider,url.searchParams.get("error"));return oauthRedirect(provider,false)}
+ if(!code||!state||saved.length!==2||state!==saved[0])return oauthRedirect(provider,false);
  const redirectUri=new URL("/api/auth/"+provider+"/callback",request.url).href;
- const form=new URLSearchParams({grant_type:"authorization_code",code,client_id:env[cfg.id],client_secret:env[cfg.secret],redirect_uri:redirectUri});
+ const form=new URLSearchParams({grant_type:"authorization_code",code,client_id:env[cfg.id],redirect_uri:redirectUri});
+ if(provider!=="yandex")form.set("client_secret",env[cfg.secret]);
  if(provider!=="google")form.set("code_verifier",saved[1]);
  if(provider==="vk"&&url.searchParams.get("device_id"))form.set("device_id",url.searchParams.get("device_id"));
  const tokenRes=await fetch(cfg.token,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:form});
