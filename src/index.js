@@ -132,15 +132,30 @@ async function serveSite(request,env){
  if(!html.includes("webforma-hero-gap-fix")){
   html=html.replace("</style></head>", "/* webforma-hero-gap-fix */ #main{margin:0!important;padding:0!important} #home{margin:0!important;padding:0!important;scroll-margin-top:74px} #home>.hero{margin:0!important;padding:10px 0 60px!important;min-height:0!important;height:auto!important} #home>.hero>.wrap{margin:0 auto!important;padding:0!important;transform:none!important} #home>.hero .tag{margin:0!important} @media(max-width:800px){#home>.hero{padding-top:8px!important}} @media(max-width:520px){#home>.hero{padding-top:6px!important}}</style></head>");
  }
+ if(path!=="/admin"&&path!=="/admin/"&&!html.includes("wf-analytics-tracker")){
+  const tracker='<script id="wf-analytics-tracker">(function(){try{if(navigator.doNotTrack==="1")return;var payload={path:location.pathname,referrer:document.referrer||""};if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics/visit",new Blob([JSON.stringify(payload)],{type:"application/json"}))}else{fetch("/api/analytics/visit",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload),keepalive:true}).catch(function(){})}}catch(e){}})();</script>';
+  html=html.replace("</body>",tracker+"</body>");
+ }
  return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
 }
 
 export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
- if(path==="/admin"||path==="/admin/")return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+ if(path==="/admin"||path==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",request.url),{headers:request.headers}));
  if(path==="/api/health"&&request.method==="GET"){try{await env.DB.prepare("SELECT 1").first();return json({ok:true,database:true})}catch{return json({ok:false,database:false},503)}}
  if(path==="/api/portfolio"&&request.method==="GET"){try{const r=await env.DB.prepare("SELECT id,title,category,description,image_url,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 60").all();return json({success:true,items:r.results||[]})}catch{return json({success:false,items:[]},500)}}
  if(path.startsWith("/api/auth/")){try{const response=await authRoute(request,env,path);if(response)return response;return json({error:"Not found"},404)}catch(error){console.error("AUTH_ROUTE_ERROR",error?.stack||error);return json({error:"Сервис авторизации временно недоступен. Попробуй ещё раз позже."},500)}}
+ if(path==="/api/analytics/visit"&&request.method==="POST"){
+  let body={};try{body=await request.json()}catch{return json({error:"Invalid JSON"},400)}
+  const pathName=clean(body.path,300)||"/",referrer=clean(body.referrer,500),country=clean(request.headers.get("CF-IPCountry")||"XX",2);
+  let visitor=cookieValue(request,"__Host-wf_visitor");const headers={"cache-control":"no-store"};
+  if(!/^[A-Za-z0-9_-]{32,64}$/.test(visitor)){visitor=randomToken(24);headers["set-cookie"]="__Host-wf_visitor="+visitor+"; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax"}
+  const visitorHash=await sha256(visitor),day=new Date().toISOString().slice(0,10),now=new Date().toISOString();
+  try{
+   await env.DB.prepare("INSERT INTO analytics_daily (day,visitor_hash,views,country,referrer,last_path,last_seen) VALUES (?,?,1,?,?,?,?,?) ON CONFLICT(day,visitor_hash) DO UPDATE SET views=analytics_daily.views+1,country=excluded.country,referrer=CASE WHEN excluded.referrer<>'' THEN excluded.referrer ELSE analytics_daily.referrer END,last_path=excluded.last_path,last_seen=excluded.last_seen").bind(day,visitorHash,country,referrer,pathName,now).run();
+   return new Response(JSON.stringify({success:true}),{headers:{...headers,"content-type":"application/json; charset=utf-8"}});
+  }catch(error){console.error("ANALYTICS_WRITE_ERROR",error);return json({success:false},503)}
+ }
  if(path==="/api/lead"&&request.method==="POST"){
   let b;try{b=await request.json()}catch{return json({success:false,error:"Некорректный JSON"},400)}
   if(clean(b.website,200))return json({success:true,telegramSent:false});
@@ -152,6 +167,14 @@ export default {async fetch(request,env){
  }
  if(path.startsWith("/api/admin/")){
   if(!authorized(request,env))return json({error:"Нет доступа"},401);
+  if(path==="/api/admin/analytics"&&request.method==="GET"){
+   const requested=Number(url.searchParams.get("days")||30),days=Math.max(7,Math.min(90,Number.isFinite(requested)?Math.floor(requested):30));
+   const summary=await env.DB.prepare("SELECT COALESCE(SUM(views),0) AS pageviews,COUNT(*) AS unique_visitors FROM analytics_daily WHERE day>=date('now',?)").bind("-"+(days-1)+" days").first();
+   const series=await env.DB.prepare("SELECT day,SUM(views) AS views,COUNT(*) AS visitors FROM analytics_daily WHERE day>=date('now',?) GROUP BY day ORDER BY day").bind("-"+(days-1)+" days").all();
+   const countries=await env.DB.prepare("SELECT country,COUNT(*) AS visitors FROM analytics_daily WHERE day>=date('now',?) GROUP BY country ORDER BY visitors DESC LIMIT 8").bind("-"+(days-1)+" days").all();
+   const pages=await env.DB.prepare("SELECT last_path AS path,SUM(views) AS views FROM analytics_daily WHERE day>=date('now',?) GROUP BY last_path ORDER BY views DESC LIMIT 8").bind("-"+(days-1)+" days").all();
+   return json({success:true,days,summary:summary||{pageviews:0,unique_visitors:0},series:series.results||[],countries:countries.results||[],pages:pages.results||[]});
+  }
   if(path==="/api/admin/leads"&&request.method==="GET"){const r=await env.DB.prepare("SELECT id,name,telegram,type,details,status,created_at FROM leads ORDER BY created_at DESC LIMIT 200").all();return json({success:true,leads:r.results||[]})}
   if(path==="/api/admin/status"&&request.method==="POST"){let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}const id=clean(b.id,80),status=clean(b.status,20);if(!id||!["new","in_progress","done"].includes(status))return json({error:"Некорректные данные"},400);await env.DB.prepare("UPDATE leads SET status=? WHERE id=?").bind(status,id).run();return json({success:true})}
   if(path==="/api/admin/lead/delete"&&request.method==="POST"){let b;try{b=await request.json()}catch{return json({error:"Некорректный JSON"},400)}const id=clean(b.id,80);if(!id)return json({error:"Не указан ID"},400);await env.DB.prepare("DELETE FROM leads WHERE id=?").bind(id).run();return json({success:true})}
