@@ -132,7 +132,7 @@ async function serveSite(request,env){
  if(!html.includes("webforma-hero-gap-fix")){
   html=html.replace("</style></head>", "/* webforma-hero-gap-fix */ #main{margin:0!important;padding:0!important} #home{margin:0!important;padding:0!important;scroll-margin-top:74px} #home>.hero{margin:0!important;padding:10px 0 60px!important;min-height:0!important;height:auto!important} #home>.hero>.wrap{margin:0 auto!important;padding:0!important;transform:none!important} #home>.hero .tag{margin:0!important} @media(max-width:800px){#home>.hero{padding-top:8px!important}} @media(max-width:520px){#home>.hero{padding-top:6px!important}}</style></head>");
  }
- if(path!=="/admin"&&path!=="/admin/"&&!html.includes("wf-analytics-tracker")){
+ if(!html.includes("wf-analytics-tracker")){
   const tracker='<script id="wf-analytics-tracker">(function(){try{if(navigator.doNotTrack==="1")return;var payload={path:location.pathname,referrer:document.referrer||""};if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics/visit",new Blob([JSON.stringify(payload)],{type:"application/json"}))}else{fetch("/api/analytics/visit",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload),keepalive:true}).catch(function(){})}}catch(e){}})();</script>';
   html=html.replace("</body>",tracker+"</body>");
  }
