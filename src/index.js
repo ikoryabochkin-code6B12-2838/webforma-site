@@ -162,16 +162,16 @@ async function telegramShowPortfolio(env,chatId,message=null) {
  const rows=await env.DB.prepare("SELECT title,category,description,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 5").all();
  const items=rows.results||[];
  let output;
- if(!items.length) output="💼 <b>Портфолио пока пополняется.</b>\\n\\nА пока можешь посмотреть сайт — там появятся новые проекты.";
+ if(!items.length) output="💼 <b>Портфолио пока пополняется.</b>\n\nА пока можешь посмотреть сайт — там появятся новые проекты.";
  else {
   const lines=items.map((item,i)=>{
    let s=(i+1)+". <b>"+tgEscape(item.title)+"</b>";
    if(item.category)s+=" · "+tgEscape(item.category);
-   if(item.description)s+="\\n"+tgEscape(item.description.slice(0,350));
-   if(item.project_url&&/^https:\\/\\//i.test(item.project_url))s+="\\n<a href=\\""+tgEscape(item.project_url)+"\\">Открыть проект ↗</a>";
+   if(item.description)s+="\n"+tgEscape(item.description.slice(0,350));
+   if(item.project_url&&/^https:\/\//i.test(item.project_url))s+="\n<a href=\""+tgEscape(item.project_url)+"\">Открыть проект ↗</a>";
    return s;
   });
-  output="💼 <b>Избранные работы ВЕБ/ФОРМА.</b>\\n\\n"+lines.join("\\n\\n")+"\\n\\nБольше проектов — на сайте.";
+  output="💼 <b>Избранные работы ВЕБ/ФОРМА.</b>\n\n"+lines.join("\n\n")+"\n\nБольше проектов — на сайте.";
  }
  return message?telegramEdit(env,message,output):telegramSend(env,chatId,output);
 }
@@ -225,11 +225,11 @@ async function handleTelegramWebhook(request,env) {
    const q=update.callback_query,chatId=q.message?.chat?.id,data=clean(q.data,40),message=q.message;
    await telegramApi(env.BOT_TOKEN2,"answerCallbackQuery",{callback_query_id:q.id});
    if(!chatId||!message)return json({ok:true});
-   if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\\n\\n• Лендинги и сайты-визитки\\n• Корпоративные сайты\\n• Интернет-магазины\\n• Дизайн и адаптация под телефон\\n• Формы заявок и интеграции\\n\\nРасскажи о задаче — подберём подходящее решение.");
+   if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
    if(data==="portfolio")return await telegramShowPortfolio(env,chatId,message);
    if(data==="order")return await telegramBeginOrder(env,chatId,message);
-   if(data==="faq")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\n<b>Сколько стоит сайт?</b>\\nСтоимость зависит от объёма и функций. После описания задачи можно обсудить оценку.\\n\\n<b>Сколько занимает разработка?</b>\\nСрок зависит от сложности и материалов.\\n\\n<b>Можно ли сделать сайт под телефон?</b>\\nДа, адаптация под мобильные устройства входит в подход к разработке.\\n\\n<b>Как начать?</b>\\nНажми «Оставить заявку» и расскажи о проекте.");
-   if(data==="contact")return await telegramEdit(env,message,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\\n\\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
+   if(data==="faq")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\n\n<b>Сколько стоит сайт?</b>\nСтоимость зависит от объёма и функций. После описания задачи можно обсудить оценку.\n\n<b>Сколько занимает разработка?</b>\nСрок зависит от сложности и материалов.\n\n<b>Можно ли сделать сайт под телефон?</b>\nДа, адаптация под мобильные устройства входит в подход к разработке.\n\n<b>Как начать?</b>\nНажми «Оставить заявку» и расскажи о проекте.");
+   if(data==="contact")return await telegramEdit(env,message,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\n\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
    return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
   }
   const message=update.message;
