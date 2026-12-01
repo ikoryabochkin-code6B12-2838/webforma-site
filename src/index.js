@@ -126,6 +126,34 @@ async function notifyTelegram(env,lead){
  return r.ok;
 }
 
+
+const TELEGRAM_WEBHOOK_PATH = "/telegram-webhook-9d4c7f2a6b1e4d8c";
+async function telegramApi(token, method, payload) {
+ const response = await fetch("https://api.telegram.org/bot"+token+"/"+method, {
+  method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(payload)
+ });
+ const data = await response.json().catch(()=>({}));
+ if(!response.ok || !data.ok) throw new Error("Telegram API "+method+" failed");
+ return data.result;
+}
+async function handleTelegramWebhook(request,env) {
+ if(request.method!=="POST")return json({error:"Method not allowed"},405);
+ if(!env.BOT_TOKEN2)return json({error:"Bot token is not configured"},503);
+ let update;try{update=await request.json()}catch{return json({error:"Invalid update"},400)}
+ const message=update.message;
+ if(!message?.chat?.id)return json({ok:true});
+ const chatId=message.chat.id;
+ const text=clean(message.text,1000);
+ const webAppUrl="https://webforma-site.ikoryabochkin.workers.dev";
+ const keyboard={keyboard:[[{text:"Открыть ВЕБ/ФОРМА.",web_app:{url:webAppUrl}}]],resize_keyboard:true,is_persistent:true};
+ let reply="Привет! Это бот ВЕБ/ФОРМА. Здесь можно открыть наш сайт прямо в Telegram.";
+ if(text.startsWith("/help"))reply="Нажми кнопку «Открыть ВЕБ/ФОРМА.», чтобы запустить сайт внутри Telegram. Команды: /start, /app, /help.";
+ else if(text.startsWith("/app"))reply="Запускай ВЕБ/ФОРМА. прямо здесь 👇";
+ else if(text.startsWith("/start"))reply="Добро пожаловать в ВЕБ/ФОРМА.! 👋\nОткрой сайт кнопкой ниже — он запустится прямо внутри Telegram.";
+ await telegramApi(env.BOT_TOKEN2,"sendMessage",{chat_id:chatId,text:reply,reply_markup:keyboard});
+ return json({ok:true});
+}
+
 async function serveSite(request,env){
  const response=await env.ASSETS.fetch(request);
  const type=response.headers.get("content-type")||"";
@@ -150,6 +178,7 @@ async function serveSite(request,env){
 
 export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
+ if(path===TELEGRAM_WEBHOOK_PATH)return handleTelegramWebhook(request,env);
  if(path==="/admin"||path==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",request.url),{headers:request.headers}));
  if(path==="/api/health"&&request.method==="GET"){try{await env.DB.prepare("SELECT 1").first();return json({ok:true,database:true})}catch{return json({ok:false,database:false},503)}}
  if(path==="/api/portfolio"&&request.method==="GET"){try{const r=await env.DB.prepare("SELECT id,title,category,description,image_url,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 60").all();return json({success:true,items:r.results||[]})}catch{return json({success:false,items:[]},500)}}
