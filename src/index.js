@@ -240,7 +240,8 @@ async function handleTelegramWebhook(request,env) {
    if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
    if(data==="portfolio")return await telegramShowPortfolio(env,chatId,message);
    if(data==="order")return await telegramBeginOrder(env,chatId,message);
-   if(data==="faq"||data==="faq_back")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении: там ответы раскрываются прямо под вопросами по нажатию на стрелку.",telegramFaqKeyboard());\n   if(data==="faq_home")return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
+   if(data==="faq"||data==="faq_back")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении: там ответы раскрываются прямо под вопросами по нажатию на стрелку.",telegramFaqKeyboard());
+   if(data==="faq_home")return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
    if(data==="faq_price")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
    if(data==="faq_time")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
    if(data==="faq_mobile")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
