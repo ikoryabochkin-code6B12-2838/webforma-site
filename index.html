@@ -306,7 +306,15 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
   .links .controls{grid-template-columns:minmax(76px,.85fr) minmax(142px,1.5fr)!important}
   .links .controls .pill{min-height:50px!important;font-size:13px!important;padding:12px 14px!important}
 }
-</style></head>
+
+/* Telegram Mini App safe areas */
+html.telegram-webapp{min-height:100%;scroll-padding-top:calc(76px + env(safe-area-inset-top,0px))}
+body.telegram-webapp{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
+body.telegram-webapp .bar{top:0;padding-top:env(safe-area-inset-top,0px)}
+body.telegram-webapp .auth-overlay{position:fixed}
+@media(max-width:520px){body.telegram-webapp .wrap{width:calc(100% - 28px)}}
+</style><script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><button class="pill account-top" id="accountBtn" type="button">Войти</button><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a><div class="controls"><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></nav></div></header>
 <main id="main"><div id="home"><section class="hero">
@@ -417,4 +425,34 @@ async function loadPortfolio(){const grid=document.getElementById("portfolioGrid
 ]}grid.replaceChildren();for(const item of items){const card=document.createElement("article");card.className="project reveal";if(item.demo){const art=document.createElement("div");art.className="project-art art-"+item.visual;const mark=document.createElement("span");mark.textContent=item.visual==="atelier"?"N / A":item.visual==="coffee"?"FC.":"ORBIT";const note=document.createElement("small");note.textContent=item.visual==="atelier"?"SPACES · OBJECTS":item.visual==="coffee"?"COFFEE · CITY · PEOPLE":"DESIGN · DIGITAL · CULTURE";art.append(mark,note);card.append(art)}else if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt=item.title||"Project preview";img.loading="lazy";img.decoding="async";card.append(img)}const body=document.createElement("div");body.className="project-body";if(item.category){const cat=document.createElement("div");cat.className="project-category";cat.textContent=item.category;body.append(cat)}const title=document.createElement("h3");title.textContent=item.title;const desc=document.createElement("p");desc.textContent=item.description||"";body.append(title,desc);if(item.project_url){const link=document.createElement("a");link.href=item.project_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=translations[lang].portfolioOpen;body.append(link)}card.append(body);grid.append(card);if(window.portfolioObserver)window.portfolioObserver.observe(card)}}catch(e){grid.replaceChildren();const error=document.createElement("div");error.className="portfolio-state";error.textContent=translations[lang].portfolioError;grid.append(error)}}loadPortfolio();
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("show");observer.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll(".reveal").forEach(el=>observer.observe(el));window.portfolioObserver=observer;let glowFrame=0,glowX=0,glowY=0;document.addEventListener("pointermove",e=>{glowX=e.clientX;glowY=e.clientY;if(!glowFrame)glowFrame=requestAnimationFrame(()=>{const g=document.getElementById("glow");g.style.transform=`translate3d(${glowX-115}px,${glowY-115}px,0)`;glowFrame=0})},{passive:true});
 document.getElementById("leadForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector("button"),status=document.getElementById("formStatus"),data=Object.fromEntries(new FormData(form).entries());btn.disabled=true;btn.style.opacity=".65";status.textContent=translations[lang].sending;try{const r=await fetch("/api/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const result=await r.json();if(!r.ok||!result.success)throw new Error(result.error||"Request failed");status.textContent=result.telegramSent===false?(lang==="ru"?"Заявка сохранена, но уведомление Telegram не отправилось.":"Enquiry saved, but Telegram notification was not sent."):translations[lang].success;status.style.color="var(--accent)";form.reset()}catch(err){status.textContent=err instanceof TypeError?translations[lang].network:translations[lang].error;status.style.color="#e18b76"}finally{btn.disabled=false;btn.style.opacity="1"}});
-</script></body></html>
+</script>
+<script>
+/* Telegram Mini App integration */
+(function webformaTelegramInit(){
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(!tg)return;
+  try{
+    tg.ready();
+    tg.expand();
+    document.documentElement.classList.add("telegram-webapp");
+    document.body.classList.add("telegram-webapp");
+    if(typeof tg.setHeaderColor==="function")tg.setHeaderColor("bg_color");
+    if(typeof tg.setBackgroundColor==="function")tg.setBackgroundColor("bg_color");
+    if(typeof tg.disableVerticalSwipes==="function")tg.disableVerticalSwipes();
+    if(!localStorage.getItem("webforma-theme")&&tg.colorScheme==="light"){
+      document.documentElement.classList.add("light");
+      const theme=document.getElementById("theme");
+      if(theme&&window.translations)theme.textContent=window.translations[window.lang||"ru"].themeDark;
+    }
+    const overlay=document.getElementById("authOverlay");
+    const back=tg.BackButton;
+    if(overlay&&back){
+      const syncBack=()=>overlay.classList.contains("open")?back.show():back.hide();
+      new MutationObserver(syncBack).observe(overlay,{attributes:true,attributeFilter:["class"]});
+      back.onClick(()=>{if(overlay.classList.contains("open")&&typeof window.closeAuth==="function")window.closeAuth();});
+      syncBack();
+    }
+  }catch(error){console.warn("Telegram Mini App initialization:",error);}
+})();
+</script>
+</body></html>
