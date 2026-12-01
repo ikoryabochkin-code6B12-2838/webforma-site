@@ -2,7 +2,7 @@ import asyncio
 import logging
 import os
 
-from aiogram import Bot, Dispatcher, F
+from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BotCommand,
@@ -17,7 +17,7 @@ WEB_APP_URL = os.getenv(
     "WEB_APP_URL",
     "https://webforma-site.ikoryabochkin.workers.dev",
 ).rstrip("/")
-BOT_TOKEN = os.getenv("BOT_TOKEN")
+BOT_TOKEN = os.getenv("BOT_TOKEN2")
 
 logging.basicConfig(
     level=logging.INFO,
@@ -75,7 +75,7 @@ async def help_command(message: Message) -> None:
 async def main() -> None:
     if not BOT_TOKEN:
         raise RuntimeError(
-            "Не задан BOT_TOKEN. Добавь токен бота в переменные окружения."
+            "Не задан BOT_TOKEN2. Добавь токен бота в переменные окружения."
         )
 
     bot = Bot(token=BOT_TOKEN)
