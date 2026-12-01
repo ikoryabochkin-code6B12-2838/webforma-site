@@ -146,12 +146,27 @@ function telegramMenu() {
   [{text:"❓ FAQ",callback_data:"faq"},{text:"📨 Контакты",callback_data:"contact"}]
  ]};
 }
+function telegramFaqKeyboard() {
+ return {inline_keyboard:[
+  [{text:"💳 Сколько стоит сайт?",callback_data:"faq_price"}],
+  [{text:"⏱ Сколько длится разработка?",callback_data:"faq_time"}],
+  [{text:"📱 Адаптация под телефон",callback_data:"faq_mobile"}],
+  [{text:"🚀 Как заказать сайт?",callback_data:"faq_start"}],
+  [{text:"⬅️ Главное меню",callback_data:"faq_back"}]
+ ]};
+}
+function telegramFaqAnswerKeyboard() {
+ return {inline_keyboard:[
+  [{text:"⬅️ Все вопросы FAQ",callback_data:"faq_back"}],
+  [{text:"🏠 Главное меню",callback_data:"faq_back"}]
+ ]};
+}
 async function telegramSend(env,chatId,text,extra={}) {
  return telegramApi(env.BOT_TOKEN2,"sendMessage",{chat_id:chatId,text,parse_mode:"HTML",reply_markup:telegramMenu(),...extra});
 }
-async function telegramEdit(env,message,text) {
+async function telegramEdit(env,message,text,replyMarkup=telegramMenu()) {
  try {
-  return await telegramApi(env.BOT_TOKEN2,"editMessageText",{chat_id:message.chat.id,message_id:message.message_id,text,parse_mode:"HTML",reply_markup:telegramMenu(),disable_web_page_preview:true});
+  return await telegramApi(env.BOT_TOKEN2,"editMessageText",{chat_id:message.chat.id,message_id:message.message_id,text,parse_mode:"HTML",reply_markup:replyMarkup,disable_web_page_preview:true});
  } catch(error) {
   if(String(error?.message||"").includes("message is not modified"))return null;
   throw error;
@@ -228,7 +243,12 @@ async function handleTelegramWebhook(request,env) {
    if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
    if(data==="portfolio")return await telegramShowPortfolio(env,chatId,message);
    if(data==="order")return await telegramBeginOrder(env,chatId,message);
-   if(data==="faq")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\n\n<b>Сколько стоит сайт?</b>\nСтоимость зависит от объёма и функций. После описания задачи можно обсудить оценку.\n\n<b>Сколько занимает разработка?</b>\nСрок зависит от сложности и материалов.\n\n<b>Можно ли сделать сайт под телефон?</b>\nДа, адаптация под мобильные устройства входит в подход к разработке.\n\n<b>Как начать?</b>\nНажми «Оставить заявку» и расскажи о проекте.");
+   if(data==="faq")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nВыбери вопрос — ответ раскроется здесь 👇",telegramFaqKeyboard());
+   if(data==="faq_price")return await telegramEdit(env,message,"💳 <b>Сколько стоит сайт?</b>\\n\\nЦена зависит от типа сайта, дизайна и нужных функций. Расскажи о задаче — обсудим подходящий вариант и стоимость.",telegramFaqAnswerKeyboard());
+   if(data==="faq_time")return await telegramEdit(env,message,"⏱ <b>Сколько занимает разработка?</b>\\n\\nСрок зависит от сложности проекта, количества страниц и готовности материалов. После обсуждения задачи можно определить реалистичный план.",telegramFaqAnswerKeyboard());
+   if(data==="faq_mobile")return await telegramEdit(env,message,"📱 <b>Будет ли сайт работать на телефоне?</b>\\n\\nДа! Сайт проектируется с адаптацией под смартфоны, планшеты и компьютеры.",telegramFaqAnswerKeyboard());
+   if(data==="faq_start")return await telegramEdit(env,message,"🚀 <b>Как заказать сайт?</b>\\n\\nНажми «Оставить заявку» в меню и ответь на несколько вопросов. Заявка попадёт команде ВЕБ/ФОРМА.",telegramFaqAnswerKeyboard());
+   if(data==="faq_back")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nВыбери вопрос — ответ раскроется здесь 👇",telegramFaqKeyboard());
    if(data==="contact")return await telegramEdit(env,message,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\n\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
    return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
   }
