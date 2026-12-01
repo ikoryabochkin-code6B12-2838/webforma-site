@@ -149,23 +149,38 @@ function telegramMenu() {
 async function telegramSend(env,chatId,text,extra={}) {
  return telegramApi(env.BOT_TOKEN2,"sendMessage",{chat_id:chatId,text,parse_mode:"HTML",reply_markup:telegramMenu(),...extra});
 }
-async function telegramShowPortfolio(env,chatId) {
+async function telegramEdit(env,message,text) {
+ try {
+  return await telegramApi(env.BOT_TOKEN2,"editMessageText",{chat_id:message.chat.id,message_id:message.message_id,text,parse_mode:"HTML",reply_markup:telegramMenu(),disable_web_page_preview:true});
+ } catch(error) {
+  if(String(error?.message||"").includes("message is not modified"))return null;
+  throw error;
+ }
+}
+
+async function telegramShowPortfolio(env,chatId,message=null) {
  const rows=await env.DB.prepare("SELECT title,category,description,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 5").all();
  const items=rows.results||[];
- if(!items.length)return telegramSend(env,chatId,"💼 <b>Портфолио пока пополняется.</b>\n\nА пока можешь посмотреть сайт — там появятся новые проекты.",{});
- const lines=items.map((item,i)=>{
-  let s=(i+1)+". <b>"+tgEscape(item.title)+"</b>";
-  if(item.category)s+=" · "+tgEscape(item.category);
-  if(item.description)s+="\n"+tgEscape(item.description.slice(0,350));
-  if(item.project_url&&/^https:\/\//i.test(item.project_url))s+="\n<a href=\""+tgEscape(item.project_url)+"\">Открыть проект ↗</a>";
-  return s;
- });
- return telegramSend(env,chatId,"💼 <b>Избранные работы ВЕБ/ФОРМА.</b>\n\n"+lines.join("\n\n")+"\n\nБольше проектов — на сайте.");
+ let output;
+ if(!items.length) output="💼 <b>Портфолио пока пополняется.</b>\\n\\nА пока можешь посмотреть сайт — там появятся новые проекты.";
+ else {
+  const lines=items.map((item,i)=>{
+   let s=(i+1)+". <b>"+tgEscape(item.title)+"</b>";
+   if(item.category)s+=" · "+tgEscape(item.category);
+   if(item.description)s+="\\n"+tgEscape(item.description.slice(0,350));
+   if(item.project_url&&/^https:\\/\\//i.test(item.project_url))s+="\\n<a href=\\""+tgEscape(item.project_url)+"\\">Открыть проект ↗</a>";
+   return s;
+  });
+  output="💼 <b>Избранные работы ВЕБ/ФОРМА.</b>\\n\\n"+lines.join("\\n\\n")+"\\n\\nБольше проектов — на сайте.";
+ }
+ return message?telegramEdit(env,message,output):telegramSend(env,chatId,output);
 }
-async function telegramBeginOrder(env,chatId) {
+
+async function telegramBeginOrder(env,chatId,message=null) {
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS telegram_bot_state (chat_id TEXT PRIMARY KEY, step TEXT NOT NULL, name TEXT DEFAULT '', telegram TEXT DEFAULT '', project_type TEXT DEFAULT '', details TEXT DEFAULT '', updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("INSERT INTO telegram_bot_state (chat_id,step) VALUES (?,'name') ON CONFLICT(chat_id) DO UPDATE SET step='name',name='',telegram='',project_type='',details='',updated_at=CURRENT_TIMESTAMP").bind(String(chatId)).run();
- return telegramSend(env,chatId,"📝 <b>Давай обсудим твой проект!</b>\n\nКак к тебе обращаться? Напиши имя.\n\nВ любой момент можно отменить командой /cancel.");
+ const prompt=📝 <b>Давай обсудим твой проект!</b>\n\nКак к тебе обращаться? Напиши имя.\n\nВ любой момент можно отменить командой /cancel.";
+ return message?telegramEdit(env,message,prompt):telegramSend(env,chatId,prompt);
 }
 async function telegramHandleOrderStep(env,message,state) {
  const chatId=message.chat.id;
@@ -207,15 +222,15 @@ async function handleTelegramWebhook(request,env) {
  let update;try{update=await request.json()}catch{return json({error:"Invalid update"},400)}
  try{
   if(update.callback_query){
-   const q=update.callback_query,chatId=q.message?.chat?.id,data=clean(q.data,40);
+   const q=update.callback_query,chatId=q.message?.chat?.id,data=clean(q.data,40),message=q.message;
    await telegramApi(env.BOT_TOKEN2,"answerCallbackQuery",{callback_query_id:q.id});
-   if(!chatId)return json({ok:true});
-   if(data==="services")return await telegramSend(env,chatId,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
-   if(data==="portfolio")return await telegramShowPortfolio(env,chatId);
-   if(data==="order")return await telegramBeginOrder(env,chatId);
-   if(data==="faq")return await telegramSend(env,chatId,"❓ <b>Частые вопросы</b>\n\n<b>Сколько стоит сайт?</b>\nСтоимость зависит от объёма и функций. После описания задачи можно обсудить оценку.\n\n<b>Сколько занимает разработка?</b>\nСрок зависит от сложности и материалов.\n\n<b>Можно ли сделать сайт под телефон?</b>\nДа, адаптация под мобильные устройства входит в подход к разработке.\n\n<b>Как начать?</b>\nНажми «Оставить заявку» и расскажи о проекте.");
-   if(data==="contact")return await telegramSend(env,chatId,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\n\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
-   return await telegramSend(env,chatId,"Главное меню ВЕБ/ФОРМА. 👇");
+   if(!chatId||!message)return json({ok:true});
+   if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\\n\\n• Лендинги и сайты-визитки\\n• Корпоративные сайты\\n• Интернет-магазины\\n• Дизайн и адаптация под телефон\\n• Формы заявок и интеграции\\n\\nРасскажи о задаче — подберём подходящее решение.");
+   if(data==="portfolio")return await telegramShowPortfolio(env,chatId,message);
+   if(data==="order")return await telegramBeginOrder(env,chatId,message);
+   if(data==="faq")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\n<b>Сколько стоит сайт?</b>\\nСтоимость зависит от объёма и функций. После описания задачи можно обсудить оценку.\\n\\n<b>Сколько занимает разработка?</b>\\nСрок зависит от сложности и материалов.\\n\\n<b>Можно ли сделать сайт под телефон?</b>\\nДа, адаптация под мобильные устройства входит в подход к разработке.\\n\\n<b>Как начать?</b>\\nНажми «Оставить заявку» и расскажи о проекте.");
+   if(data==="contact")return await telegramEdit(env,message,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\\n\\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
+   return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
   }
   const message=update.message;
   if(!message?.chat?.id)return json({ok:true});
