@@ -437,12 +437,12 @@ document.getElementById("leadForm").addEventListener("submit",async e=>{e.preven
     document.documentElement.classList.add("telegram-webapp");
     document.body.classList.add("telegram-webapp");
     if(typeof tg.setHeaderColor==="function")tg.setHeaderColor("bg_color");
-    if(typeof tg.setBackgroundColor==="function")tg.setBackgroundColor("bg_color");
+    if(typeof tg.setBackgroundColor==="function")tg.setBackgroundColor((tg.themeParams&&tg.themeParams.bg_color)||"#10110f");
     if(typeof tg.disableVerticalSwipes==="function")tg.disableVerticalSwipes();
     if(!localStorage.getItem("webforma-theme")&&tg.colorScheme==="light"){
       document.documentElement.classList.add("light");
       const theme=document.getElementById("theme");
-      if(theme&&window.translations)theme.textContent=window.translations[window.lang||"ru"].themeDark;
+      if(theme){const english=document.getElementById("lang")?.textContent==="RU";theme.textContent=english?"☾ Dark":"☾ Тёмная";}
     }
     const overlay=document.getElementById("authOverlay");
     const back=tg.BackButton;
