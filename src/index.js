@@ -310,6 +310,24 @@ async function serveSite(request,env){
   const tracker='<script id="wf-analytics-tracker">(function(){try{if(navigator.doNotTrack==="1")return;var payload={path:location.pathname,referrer:document.referrer||""};if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics/visit",new Blob([JSON.stringify(payload)],{type:"application/json"}))}else{fetch("/api/analytics/visit",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload),keepalive:true}).catch(function(){})}}catch(e){}})();</script>';
   html=html.replace("</body>",tracker+"</body>");
  }
+
+ // FAQ inside the website and Telegram Mini App uses the same native accordion.
+ if(!html.includes('id="faq"'))html=html.replace('<section class="section"><div class="wrap faq">','<section class="section" id="faq"><div class="wrap faq">');
+ if(!html.includes("wf-faq-accordion")){
+  const faqStyle=\`/* wf-faq-accordion */
+.faq details{overflow:hidden}
+.faq details summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none}
+.faq details summary::-webkit-details-marker{display:none}
+.faq details summary:after{content:""!important;display:block;flex:0 0 10px;width:10px;height:10px;margin:0 4px 5px 12px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);background:none!important;transform:rotate(45deg);transition:transform .32s cubic-bezier(.22,1,.36,1)!important}
+.faq details[open] summary:after{transform:rotate(225deg);background:none!important}
+.faq details .faq-answer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1)}
+.faq details .faq-answer-inner{min-height:0;overflow:hidden}
+.faq details.faq-expanded .faq-answer{grid-template-rows:1fr}
+.faq details .faq-answer p{padding-top:0}
+.faq details.faq-expanded .faq-answer p{padding-top:12px}
+\`;
+  html=html.replace("</style>",faqStyle+"</style>");
+ }
  return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
 }
 
