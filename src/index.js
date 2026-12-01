@@ -326,7 +326,7 @@ async function serveSite(request,env){
 .faq details.faq-expanded .faq-answer{grid-template-rows:1fr}
 .faq details .faq-answer p{padding-top:0}
 .faq details.faq-expanded .faq-answer p{padding-top:12px}
-\`;
+`;
   html=html.replace("</style>",faqStyle+"</style>");
  }
  return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
