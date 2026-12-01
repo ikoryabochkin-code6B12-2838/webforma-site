@@ -179,7 +179,7 @@ async function telegramShowPortfolio(env,chatId,message=null) {
 async function telegramBeginOrder(env,chatId,message=null) {
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS telegram_bot_state (chat_id TEXT PRIMARY KEY, step TEXT NOT NULL, name TEXT DEFAULT '', telegram TEXT DEFAULT '', project_type TEXT DEFAULT '', details TEXT DEFAULT '', updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
  await env.DB.prepare("INSERT INTO telegram_bot_state (chat_id,step) VALUES (?,'name') ON CONFLICT(chat_id) DO UPDATE SET step='name',name='',telegram='',project_type='',details='',updated_at=CURRENT_TIMESTAMP").bind(String(chatId)).run();
- const prompt=📝 <b>Давай обсудим твой проект!</b>\n\nКак к тебе обращаться? Напиши имя.\n\nВ любой момент можно отменить командой /cancel.";
+ const prompt="📝 <b>Давай обсудим твой проект!</b>\n\nКак к тебе обращаться? Напиши имя.\n\nВ любой момент можно отменить командой /cancel.";
  return message?telegramEdit(env,message,prompt):telegramSend(env,chatId,prompt);
 }
 async function telegramHandleOrderStep(env,message,state) {
