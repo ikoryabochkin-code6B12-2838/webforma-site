@@ -143,20 +143,27 @@ function telegramMenu() {
   [{text:"🚀 Открыть сайт",web_app:{url:TELEGRAM_APP_URL}}],
   [{text:"🧩 Услуги",callback_data:"services"},{text:"💼 Портфолио",callback_data:"portfolio"}],
   [{text:"📝 Оставить заявку",callback_data:"order"}],
-  [{text:"❓ FAQ",web_app:{url:TELEGRAM_APP_URL+"#faq"}},{text:"📨 Контакты",callback_data:"contact"}]
+  [{text:"❓ FAQ",callback_data:"faq"},{text:"📨 Контакты",callback_data:"contact"}]
  ]};
 }
-function telegramFaqKeyboard() {
- return {inline_keyboard:[
-  [{text:"↗ Открыть FAQ",web_app:{url:TELEGRAM_APP_URL+"#faq"}}],
-  [{text:"⬅️ Главное меню",callback_data:"faq_home"}]
- ]};
+const TELEGRAM_FAQ_ITEMS = {
+ price:{question:"💳 Сколько стоит сайт?",answer:"Стоимость зависит от типа сайта, количества страниц и нужных функций. После обсуждения задачи подготовим понятное предложение."},
+ time:{question:"⏱ Сколько длится разработка?",answer:"Срок зависит от объёма проекта. Небольшой сайт обычно можно подготовить быстрее, а сложный проект требует больше времени. Срок согласуем заранее."},
+ mobile:{question:"📱 Будет ли сайт работать на телефоне?",answer:"Да! Мы делаем адаптивную версию, чтобы сайт удобно открывался на смартфонах, планшетах и компьютерах."},
+ start:{question:"🚀 Как заказать сайт?",answer:"Нажми «Оставить заявку» в меню бота и ответь на несколько вопросов. Мы получим описание и свяжемся с тобой в Telegram."}
+};
+function telegramFaqKeyboard(openId=null) {
+ const rows=Object.entries(TELEGRAM_FAQ_ITEMS).map(([id,item])=>[{text:(openId===id?"⌃ ":"⌄ ")+item.question,callback_data:"faq_"+id+(openId===id?"_close":"_open")}]);
+ rows.push([{text:"🏠 Главное меню",callback_data:"faq_home"}]);
+ return {inline_keyboard:rows};
 }
-function telegramFaqAnswerKeyboard() {
- return {inline_keyboard:[
-  [{text:"⬅️ Все вопросы FAQ",callback_data:"faq_back"}],
-  [{text:"🏠 Главное меню",callback_data:"faq_back"}]
- ]};
+function telegramFaqText(openId=null) {
+ let text="❓ <b>Частые вопросы</b>\\n\\nНажми на стрелочку рядом с вопросом — ответ раскроется прямо здесь.";
+ for(const [id,item] of Object.entries(TELEGRAM_FAQ_ITEMS)){
+  text+="\\n\\n<b>"+item.question+"</b>";
+  if(openId===id)text+="\\n"+item.answer;
+ }
+ return text;
 }
 async function telegramSend(env,chatId,text,extra={}) {
  return telegramApi(env.BOT_TOKEN2,"sendMessage",{chat_id:chatId,text,parse_mode:"HTML",reply_markup:telegramMenu(),...extra});
@@ -240,13 +247,10 @@ async function handleTelegramWebhook(request,env) {
    if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
    if(data==="portfolio")return await telegramShowPortfolio(env,chatId,message);
    if(data==="order")return await telegramBeginOrder(env,chatId,message);
-   if(data==="faq"||data==="faq_back")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении: там ответы раскрываются прямо под вопросами по нажатию на стрелку.",telegramFaqKeyboard());
+   if(data==="faq"||data==="faq_back")return await telegramEdit(env,message,telegramFaqText(),telegramFaqKeyboard());
    if(data==="faq_home")return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
-   if(data==="faq_price")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
-   if(data==="faq_time")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
-   if(data==="faq_mobile")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
-   if(data==="faq_start")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
-   if(data==="faq_back")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nВыбери вопрос — ответ раскроется здесь 👇",telegramFaqKeyboard());
+   const faqMatch=data.match(/^faq_(price|time|mobile|start)_(open|close)$/);
+   if(faqMatch){const id=faqMatch[1],openId=faqMatch[2]==="open"?id:null;return await telegramEdit(env,message,telegramFaqText(openId),telegramFaqKeyboard(openId));}
    if(data==="contact")return await telegramEdit(env,message,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\n\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
    return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
   }
