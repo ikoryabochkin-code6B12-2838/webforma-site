@@ -127,7 +127,9 @@ async function notifyTelegram(env,lead){
 }
 
 
-const TELEGRAM_WEBHOOK_PATH = "/telegram-webhook-9d4c7f2a6b1e4d8c";
+const TELEGRAM_WEBHOOK_PATH = "/api/telegram-webhook-9d4c7f2a6b1e4d8c";
+const TELEGRAM_APP_URL = "https://webforma-site.ikoryabochkin.workers.dev";
+const tgEscape = value => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 async function telegramApi(token, method, payload) {
  const response = await fetch("https://api.telegram.org/bot"+token+"/"+method, {
   method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(payload)
@@ -136,22 +138,125 @@ async function telegramApi(token, method, payload) {
  if(!response.ok || !data.ok) throw new Error("Telegram API "+method+" failed");
  return data.result;
 }
+function telegramMenu() {
+ return {inline_keyboard:[
+  [{text:"🚀 Открыть сайт",web_app:{url:TELEGRAM_APP_URL}}],
+  [{text:"🧩 Услуги",callback_data:"services"},{text:"💼 Портфолио",callback_data:"portfolio"}],
+  [{text:"📝 Оставить заявку",callback_data:"order"}],
+  [{text:"❓ FAQ",callback_data:"faq"},{text:"📨 Контакты",callback_data:"contact"}]
+ ]};
+}
+async function telegramSend(env,chatId,text,extra={}) {
+ return telegramApi(env.BOT_TOKEN2,"sendMessage",{chat_id:chatId,text,parse_mode:"HTML",reply_markup:telegramMenu(),...extra});
+}
+async function telegramShowPortfolio(env,chatId) {
+ const rows=await env.DB.prepare("SELECT title,category,description,project_url FROM portfolio ORDER BY sort_order ASC,created_at DESC LIMIT 5").all();
+ const items=rows.results||[];
+ if(!items.length)return telegramSend(env,chatId,"💼 <b>Портфолио пока пополняется.</b>\n\nА пока можешь посмотреть сайт — там появятся новые проекты.",{});
+ const lines=items.map((item,i)=>{
+  let s=(i+1)+". <b>"+tgEscape(item.title)+"</b>";
+  if(item.category)s+=" · "+tgEscape(item.category);
+  if(item.description)s+="\n"+tgEscape(item.description.slice(0,350));
+  if(item.project_url&&/^https:\/\//i.test(item.project_url))s+="\n<a href=\""+tgEscape(item.project_url)+"\">Открыть проект ↗</a>";
+  return s;
+ });
+ return telegramSend(env,chatId,"💼 <b>Избранные работы ВЕБ/ФОРМА.</b>\n\n"+lines.join("\n\n")+"\n\nБольше проектов — на сайте.");
+}
+async function telegramBeginOrder(env,chatId) {
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS telegram_bot_state (chat_id TEXT PRIMARY KEY, step TEXT NOT NULL, name TEXT DEFAULT '', telegram TEXT DEFAULT '', project_type TEXT DEFAULT '', details TEXT DEFAULT '', updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("INSERT INTO telegram_bot_state (chat_id,step) VALUES (?,'name') ON CONFLICT(chat_id) DO UPDATE SET step='name',name='',telegram='',project_type='',details='',updated_at=CURRENT_TIMESTAMP").bind(String(chatId)).run();
+ return telegramSend(env,chatId,"📝 <b>Давай обсудим твой проект!</b>\n\nКак к тебе обращаться? Напиши имя.\n\nВ любой момент можно отменить командой /cancel.");
+}
+async function telegramHandleOrderStep(env,message,state) {
+ const chatId=message.chat.id;
+ const value=clean(message.text,3000);
+ if(!value)return telegramSend(env,chatId,"Напиши ответ текстом, пожалуйста. Или отправь /cancel для отмены.");
+ if(state.step==="name"){
+  if(value.length<2)return telegramSend(env,chatId,"Имя слишком короткое. Напиши, пожалуйста, как к тебе обращаться.");
+  await env.DB.prepare("UPDATE telegram_bot_state SET name=?,step='telegram',updated_at=CURRENT_TIMESTAMP WHERE chat_id=?").bind(value.slice(0,100),String(chatId)).run();
+  const username=message.from?.username||"";
+  if(username){
+   await env.DB.prepare("UPDATE telegram_bot_state SET telegram=?,step='type',updated_at=CURRENT_TIMESTAMP WHERE chat_id=?").bind("@"+username,String(chatId)).run();
+   return telegramSend(env,chatId,"Приятно познакомиться, "+tgEscape(value)+"! 👋\n\nКакой сайт тебе нужен? Например: лендинг, интернет-магазин, сайт компании или что-то другое.");
+  }
+  return telegramSend(env,chatId,"Отлично! Теперь напиши свой Telegram username, например @username, чтобы мы могли ответить.");
+ }
+ if(state.step==="telegram"){
+  const username=value.replace(/^@/,"");
+  if(!/^[a-zA-Z0-9_]{3,32}$/.test(username))return telegramSend(env,chatId,"Проверь username. Нужен формат @username (3–32 символа).");
+  await env.DB.prepare("UPDATE telegram_bot_state SET telegram=?,step='type',updated_at=CURRENT_TIMESTAMP WHERE chat_id=?").bind("@"+username,String(chatId)).run();
+  return telegramSend(env,chatId,"Супер! Какой сайт тебе нужен? Например: лендинг, интернет-магазин, сайт компании или что-то другое.");
+ }
+ if(state.step==="type"){
+  await env.DB.prepare("UPDATE telegram_bot_state SET project_type=?,step='details',updated_at=CURRENT_TIMESTAMP WHERE chat_id=?").bind(value.slice(0,100),String(chatId)).run();
+  return telegramSend(env,chatId,"Расскажи немного о задаче: какие разделы или функции нужны, какой стиль нравится, есть ли примеры? Чем подробнее, тем лучше.");
+ }
+ if(state.step==="details"){
+  const lead={id:crypto.randomUUID(),name:state.name,telegram:state.telegram,type:state.project_type,details:value.slice(0,3000)};
+  await env.DB.prepare("INSERT INTO leads (id,name,telegram,type,details) VALUES (?,?,?,?,?)").bind(lead.id,lead.name,lead.telegram,lead.type,lead.details).run();
+  await env.DB.prepare("DELETE FROM telegram_bot_state WHERE chat_id=?").bind(String(chatId)).run();
+  let notified=false;try{notified=await notifyTelegram(env,lead)}catch(error){console.error("TELEGRAM_LEAD_NOTIFY",error)}
+  return telegramSend(env,chatId,"✅ <b>Заявка отправлена!</b>\n\nСпасибо, "+tgEscape(lead.name)+"! Мы получили описание проекта и свяжемся с тобой в Telegram.\n\n"+(notified?"Уведомление о заявке отправлено.":"Заявка сохранена на сайте.")+"\n\nМожешь также открыть сайт и посмотреть портфолио.");
+ }
+ await env.DB.prepare("DELETE FROM telegram_bot_state WHERE chat_id=?").bind(String(chatId)).run();
+ return telegramSend(env,chatId,"Начнём заново. Нажми «Оставить заявку» в меню.");
+}
 async function handleTelegramWebhook(request,env) {
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(!env.BOT_TOKEN2)return json({error:"Bot token is not configured"},503);
  let update;try{update=await request.json()}catch{return json({error:"Invalid update"},400)}
- const message=update.message;
- if(!message?.chat?.id)return json({ok:true});
- const chatId=message.chat.id;
- const text=clean(message.text,1000);
- const webAppUrl="https://webforma-site.ikoryabochkin.workers.dev";
- const keyboard={keyboard:[[{text:"Открыть ВЕБ/ФОРМА.",web_app:{url:webAppUrl}}]],resize_keyboard:true,is_persistent:true};
- let reply="Привет! Это бот ВЕБ/ФОРМА. Здесь можно открыть наш сайт прямо в Telegram.";
- if(text.startsWith("/help"))reply="Нажми кнопку «Открыть ВЕБ/ФОРМА.», чтобы запустить сайт внутри Telegram. Команды: /start, /app, /help.";
- else if(text.startsWith("/app"))reply="Запускай ВЕБ/ФОРМА. прямо здесь 👇";
- else if(text.startsWith("/start"))reply="Добро пожаловать в ВЕБ/ФОРМА.! 👋\nОткрой сайт кнопкой ниже — он запустится прямо внутри Telegram.";
- await telegramApi(env.BOT_TOKEN2,"sendMessage",{chat_id:chatId,text:reply,reply_markup:keyboard});
- return json({ok:true});
+ try{
+  if(update.callback_query){
+   const q=update.callback_query,chatId=q.message?.chat?.id,data=clean(q.data,40);
+   await telegramApi(env.BOT_TOKEN2,"answerCallbackQuery",{callback_query_id:q.id});
+   if(!chatId)return json({ok:true});
+   if(data==="services")return await telegramSend(env,chatId,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
+   if(data==="portfolio")return await telegramShowPortfolio(env,chatId);
+   if(data==="order")return await telegramBeginOrder(env,chatId);
+   if(data==="faq")return await telegramSend(env,chatId,"❓ <b>Частые вопросы</b>\n\n<b>Сколько стоит сайт?</b>\nСтоимость зависит от объёма и функций. После описания задачи можно обсудить оценку.\n\n<b>Сколько занимает разработка?</b>\nСрок зависит от сложности и материалов.\n\n<b>Можно ли сделать сайт под телефон?</b>\nДа, адаптация под мобильные устройства входит в подход к разработке.\n\n<b>Как начать?</b>\nНажми «Оставить заявку» и расскажи о проекте.");
+   if(data==="contact")return await telegramSend(env,chatId,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\n\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
+   return await telegramSend(env,chatId,"Главное меню ВЕБ/ФОРМА. 👇");
+  }
+  const message=update.message;
+  if(!message?.chat?.id)return json({ok:true});
+  const chatId=message.chat.id,text=clean(message.text,3000);
+  if(text.startsWith("/cancel")){
+   await env.DB.prepare("DELETE FROM telegram_bot_state WHERE chat_id=?").bind(String(chatId)).run();
+   await telegramSend(env,chatId,"Оформление заявки отменено. Если понадобится — я здесь! 👌");
+   return json({ok:true});
+  }
+  if(text.startsWith("/start")){
+   const name=tgEscape(message.from?.first_name||"");
+   await telegramSend(env,chatId,"Привет"+(name?", "+name:"")+"! 👋\n\nДобро пожаловать в <b>ВЕБ/ФОРМА.</b>\n\nЯ помогу посмотреть услуги и проекты, ответить на вопросы или отправить заявку. А сам сайт открывается прямо внутри Telegram — жми кнопку ниже. 🚀");
+   return json({ok:true});
+  }
+  if(text.startsWith("/app")){await telegramSend(env,chatId,"Открывай ВЕБ/ФОРМА. прямо в Telegram 👇");return json({ok:true})}
+  if(text.startsWith("/services")){await telegramSend(env,chatId,"🧩 <b>Наши услуги</b>\n\nЛендинги, корпоративные сайты, интернет-магазины, адаптивный дизайн и интеграции.");return json({ok:true})}
+  if(text.startsWith("/portfolio")){await telegramShowPortfolio(env,chatId);return json({ok:true})}
+  if(text.startsWith("/order")){await telegramBeginOrder(env,chatId);return json({ok:true})}
+  if(text.startsWith("/help")){await telegramSend(env,chatId,"<b>Помощь по боту ВЕБ/ФОРМА.</b>\n\n/start — главное меню\n/app — открыть сайт\n/services — услуги\n/portfolio — портфолио\n/order — оставить заявку\n/cancel — отменить заявку\n/help — эта подсказка");return json({ok:true})}
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS telegram_bot_state (chat_id TEXT PRIMARY KEY, step TEXT NOT NULL, name TEXT DEFAULT '', telegram TEXT DEFAULT '', project_type TEXT DEFAULT '', details TEXT DEFAULT '', updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+  const state=await env.DB.prepare("SELECT step,name,telegram,project_type,details FROM telegram_bot_state WHERE chat_id=?").bind(String(chatId)).first();
+  if(state){await telegramHandleOrderStep(env,message,state);return json({ok:true})}
+  await telegramSend(env,chatId,"Я пока не понял сообщение. Выбери действие в меню — помогу разобраться 🙂");
+  return json({ok:true});
+ }catch(error){console.error("TELEGRAM_WEBHOOK_ERROR",error?.stack||error);return json({ok:false},200)}
+}
+async function registerTelegramBot(env,origin) {
+ const result=await telegramApi(env.BOT_TOKEN2,"setWebhook",{url:origin+TELEGRAM_WEBHOOK_PATH,allowed_updates:["message","callback_query"]});
+ await telegramApi(env.BOT_TOKEN2,"setMyCommands",{commands:[
+  {command:"start",description:"Главное меню"},
+  {command:"app",description:"Открыть сайт"},
+  {command:"services",description:"Посмотреть услуги"},
+  {command:"portfolio",description:"Посмотреть портфолио"},
+  {command:"order",description:"Оставить заявку"},
+  {command:"cancel",description:"Отменить заявку"},
+  {command:"help",description:"Помощь"}
+ ]});
+ await telegramApi(env.BOT_TOKEN2,"setChatMenuButton",{menu_button:{type:"web_app",text:"Открыть сайт",web_app:{url:TELEGRAM_APP_URL}}});
+ await telegramApi(env.BOT_TOKEN2,"setMyDescription",{description:"Официальный бот ВЕБ/ФОРМА. — услуги по созданию сайтов, портфолио, ответы на вопросы и заявки прямо в Telegram."});
+ await telegramApi(env.BOT_TOKEN2,"setMyShortDescription",{short_description:"Сайты, портфолио и заявки ВЕБ/ФОРМА. 🚀"});
+ return result;
 }
 
 async function serveSite(request,env){
