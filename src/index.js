@@ -286,9 +286,9 @@ export default {async fetch(request,env){
  if(path==="/api/telegram-register-6c8a4f2e91b74d0a"&&request.method==="GET"){
   if(!env.BOT_TOKEN2)return json({ok:false,error:"BOT_TOKEN2 is not configured in this Worker"},503);
   try{
-   const result=await telegramApi(env.BOT_TOKEN2,"setWebhook",{url:url.origin+TELEGRAM_WEBHOOK_PATH,allowed_updates:["message"]});
-   return json({ok:true,description:"Telegram webhook registered",result});
-  }catch(error){console.error("TELEGRAM_WEBHOOK_SETUP",error);return json({ok:false,error:"Telegram webhook registration failed. Check BOT_TOKEN2 and Worker deployment."},502)}
+   const result=await registerTelegramBot(env,url.origin);
+   return json({ok:true,description:"Telegram bot webhook, commands and menu registered",result});
+  }catch(error){console.error("TELEGRAM_BOT_SETUP",error);return json({ok:false,error:"Telegram bot setup failed. Check BOT_TOKEN2 and Worker deployment."},502)}
  }
  if(path===TELEGRAM_WEBHOOK_PATH)return handleTelegramWebhook(request,env);
  if(path==="/admin"||path==="/admin/")return env.ASSETS.fetch(new Request(new URL("/admin.html",request.url),{headers:request.headers}));
