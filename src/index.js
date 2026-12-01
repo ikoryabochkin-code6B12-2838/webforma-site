@@ -264,7 +264,7 @@ async function handleTelegramWebhook(request,env) {
   }
   if(text.startsWith("/start")){
    const name=tgEscape(message.from?.first_name||"");
-   await telegramSend(env,chatId,"Привет"+(name?", "+name:"")+"! 👋\n\nДобро пожаловать в <b>ВЕБ/ФОРМА.</b>\n\nЯ помогу посмотреть услуги и проекты, ответить на вопросы или отправить заявку. А сам сайт открывается прямо внутри Telegram — жми кнопку ниже. 🚀");
+   await telegramSend(env,chatId,"Привет"+(name?", "+name:"")+"! 👋😊\n\nДобро пожаловать в <b>ВЕБ/ФОРМА.</b> 💚✨\n\nРады видеть тебя здесь! Я помогу познакомиться с нашими услугами, посмотреть проекты, ответить на вопросы и отправить заявку.\n\nУстраивайся поудобнее и выбирай, с чего начнём. Если захочешь посмотреть сайт — он откроется прямо внутри Telegram. 🚀🌿");
    return json({ok:true});
   }
   if(text.startsWith("/app")){await telegramSend(env,chatId,"Открывай ВЕБ/ФОРМА. прямо в Telegram 👇");return json({ok:true})}
