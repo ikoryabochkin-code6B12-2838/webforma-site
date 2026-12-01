@@ -284,6 +284,28 @@ body>main#main>#home>section.hero:after{pointer-events:none!important}
 .account-top{margin-left:auto;min-height:40px;padding:9px 15px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav>.menu-toggle{margin-left:0;flex:0 0 auto}
 @media(max-width:520px){.account-top{margin-left:auto;min-width:78px;max-width:130px}.nav{flex-wrap:nowrap}.menu-toggle{flex:0 0 39px}}
+
+/* Настройки языка и темы: удобные, крупные кнопки */
+.links .controls{
+  grid-template-columns:minmax(76px,.85fr) minmax(142px,1.5fr)!important;
+  gap:10px!important;
+  padding-top:12px!important;
+}
+.links .controls .pill{
+  min-height:48px!important;
+  padding:12px 14px!important;
+  border-radius:12px!important;
+  font-size:13px!important;
+  font-weight:800!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+.links .controls #lang{min-width:76px!important}
+.links .controls #theme{min-width:142px!important}
+@media(max-width:800px){
+  .links .controls{grid-template-columns:minmax(76px,.85fr) minmax(142px,1.5fr)!important}
+  .links .controls .pill{min-height:50px!important;font-size:13px!important;padding:12px 14px!important}
+}
 </style></head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
 <header class="bar"><div class="wrap nav"><a class="logo" href="#home">ВЕБ/<span>ФОРМА.</span></a><button class="pill account-top" id="accountBtn" type="button">Войти</button><button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="links" id="siteNav"><a href="#services" data-t="nav1">Услуги</a><a href="#portfolio" data-t="navPortfolio">Работы</a><a href="#process" data-t="nav2">Этапы</a><a href="#about" data-t="nav3">Подход</a><a href="#contact" data-t="nav4">Контакты</a><div class="controls"><button class="pill" id="lang">EN</button><button class="pill" id="theme">☼ Светлая</button></div></nav></div></header>
