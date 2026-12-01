@@ -315,7 +315,7 @@ async function serveSite(request,env){
  // FAQ inside the website and Telegram Mini App uses the same native accordion.
  if(!html.includes('id="faq"'))html=html.replace('<section class="section"><div class="wrap faq">','<section class="section" id="faq"><div class="wrap faq">');
  if(!html.includes("wf-faq-accordion")){
-  const faqStyle=\`/* wf-faq-accordion */
+  const faqStyle=`/* wf-faq-accordion */
 .faq details{overflow:hidden}
 .faq details summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none}
 .faq details summary::-webkit-details-marker{display:none}
