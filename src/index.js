@@ -143,16 +143,13 @@ function telegramMenu() {
   [{text:"🚀 Открыть сайт",web_app:{url:TELEGRAM_APP_URL}}],
   [{text:"🧩 Услуги",callback_data:"services"},{text:"💼 Портфолио",callback_data:"portfolio"}],
   [{text:"📝 Оставить заявку",callback_data:"order"}],
-  [{text:"❓ FAQ",callback_data:"faq"},{text:"📨 Контакты",callback_data:"contact"}]
+  [{text:"❓ FAQ",web_app:{url:TELEGRAM_APP_URL+"#faq"}},{text:"📨 Контакты",callback_data:"contact"}]
  ]};
 }
 function telegramFaqKeyboard() {
  return {inline_keyboard:[
-  [{text:"💳 Сколько стоит сайт?",callback_data:"faq_price"}],
-  [{text:"⏱ Сколько длится разработка?",callback_data:"faq_time"}],
-  [{text:"📱 Адаптация под телефон",callback_data:"faq_mobile"}],
-  [{text:"🚀 Как заказать сайт?",callback_data:"faq_start"}],
-  [{text:"⬅️ Главное меню",callback_data:"faq_back"}]
+  [{text:"↗ Открыть FAQ",web_app:{url:TELEGRAM_APP_URL+"#faq"}}],
+  [{text:"⬅️ Главное меню",callback_data:"faq_home"}]
  ]};
 }
 function telegramFaqAnswerKeyboard() {
@@ -243,11 +240,11 @@ async function handleTelegramWebhook(request,env) {
    if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
    if(data==="portfolio")return await telegramShowPortfolio(env,chatId,message);
    if(data==="order")return await telegramBeginOrder(env,chatId,message);
-   if(data==="faq")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nВыбери вопрос — ответ раскроется здесь 👇",telegramFaqKeyboard());
-   if(data==="faq_price")return await telegramEdit(env,message,"💳 <b>Сколько стоит сайт?</b>\\n\\nЦена зависит от типа сайта, дизайна и нужных функций. Расскажи о задаче — обсудим подходящий вариант и стоимость.",telegramFaqAnswerKeyboard());
-   if(data==="faq_time")return await telegramEdit(env,message,"⏱ <b>Сколько занимает разработка?</b>\\n\\nСрок зависит от сложности проекта, количества страниц и готовности материалов. После обсуждения задачи можно определить реалистичный план.",telegramFaqAnswerKeyboard());
-   if(data==="faq_mobile")return await telegramEdit(env,message,"📱 <b>Будет ли сайт работать на телефоне?</b>\\n\\nДа! Сайт проектируется с адаптацией под смартфоны, планшеты и компьютеры.",telegramFaqAnswerKeyboard());
-   if(data==="faq_start")return await telegramEdit(env,message,"🚀 <b>Как заказать сайт?</b>\\n\\nНажми «Оставить заявку» в меню и ответь на несколько вопросов. Заявка попадёт команде ВЕБ/ФОРМА.",telegramFaqAnswerKeyboard());
+   if(data==="faq"||data==="faq_back")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении: там ответы раскрываются прямо под вопросами по нажатию на стрелку.",telegramFaqKeyboard());\n   if(data==="faq_home")return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
+   if(data==="faq_price")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
+   if(data==="faq_time")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
+   if(data==="faq_mobile")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
+   if(data==="faq_start")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nОткрой FAQ в мини-приложении — ответы раскрываются прямо под вопросами.",telegramFaqKeyboard());
    if(data==="faq_back")return await telegramEdit(env,message,"❓ <b>Частые вопросы</b>\\n\\nВыбери вопрос — ответ раскроется здесь 👇",telegramFaqKeyboard());
    if(data==="contact")return await telegramEdit(env,message,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\n\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
    return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
