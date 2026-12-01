@@ -36,12 +36,12 @@ async function clearAuthAttempts(request,env){
 const oauthProviders={
  google:{id:"GOOGLE_CLIENT_ID",secret:"GOOGLE_CLIENT_SECRET",authorize:"https://accounts.google.com/o/oauth2/v2/auth",token:"https://oauth2.googleapis.com/token",userinfo:"https://openidconnect.googleapis.com/v1/userinfo",scope:"openid email profile"},
  yandex:{id:"YANDEX_CLIENT_ID",secret:"YANDEX_CLIENT_SECRET",authorize:"https://oauth.yandex.ru/authorize",token:"https://oauth.yandex.ru/token",userinfo:"https://login.yandex.ru/info?format=json",scope:"login:info login:email"},
- vk:{id:"VK_CLIENT_ID",secret:"VK_CLIENT_SECRET",authorize:"https://id.vk.com/authorize",token:"https://id.vk.com/oauth2/auth",userinfo:"https://id.vk.com/oauth2/user_info",scope:""}
+ vk:{id:"VK_CLIENT_ID",authorize:"https://id.vk.ru/authorize",token:"https://id.vk.ru/oauth2/auth",userinfo:"https://id.vk.ru/oauth2/user_info",scope:""}
 };
 async function pkceChallenge(verifier){return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier))))}
 function oauthRedirect(provider,ok=false){return Response.redirect(new URL(ok?"/?auth=success#home":"/?auth_error=oauth#home","https://webforma-site.ikoryabochkin.workers.dev"),302)}
 async function oauthStart(request,env,provider){
- const cfg=oauthProviders[provider];if(!cfg||!env[cfg.id]||!env[cfg.secret])return oauthRedirect(provider,false);
+ const cfg=oauthProviders[provider];if(!cfg||!env[cfg.id]||(provider!=="vk"&&!env[cfg.secret]))return oauthRedirect(provider,false);
  const state=randomToken(24),verifier=randomToken(48),challenge=await pkceChallenge(verifier);
  const url=new URL(cfg.authorize);url.searchParams.set("client_id",env[cfg.id]);url.searchParams.set("redirect_uri",new URL("/api/auth/"+provider+"/callback",request.url).href);url.searchParams.set("response_type","code");url.searchParams.set("state",state);
  if(provider==="google"){url.searchParams.set("scope",cfg.scope);url.searchParams.set("prompt","select_account");url.searchParams.set("access_type","online")}
@@ -55,16 +55,23 @@ async function oauthCallback(request,env,provider){
  if(url.searchParams.get("error")){console.error("OAuth provider returned an error:",provider,url.searchParams.get("error"));return oauthRedirect(provider,false)}
  if(!code||!state||saved.length!==2||state!==saved[0])return oauthRedirect(provider,false);
  const redirectUri=new URL("/api/auth/"+provider+"/callback",request.url).href;
- const form=new URLSearchParams({grant_type:"authorization_code",code,client_id:env[cfg.id],redirect_uri:redirectUri});
- if(provider!=="yandex")form.set("client_secret",env[cfg.secret]);
- if(provider!=="google")form.set("code_verifier",saved[1]);
- if(provider==="vk"&&url.searchParams.get("device_id"))form.set("device_id",url.searchParams.get("device_id"));
- const tokenRes=await fetch(cfg.token,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:form});
- const token=await tokenRes.json();if(!tokenRes.ok||!token.access_token)throw new Error("OAuth token exchange failed: "+provider);
+ let tokenRes,token;
+ if(provider==="vk"){
+  const tokenUrl=new URL(cfg.token);tokenUrl.searchParams.set("grant_type","authorization_code");tokenUrl.searchParams.set("client_id",env[cfg.id]);tokenUrl.searchParams.set("redirect_uri",redirectUri);tokenUrl.searchParams.set("code_verifier",saved[1]);tokenUrl.searchParams.set("state",state);
+  const deviceId=url.searchParams.get("device_id");if(deviceId)tokenUrl.searchParams.set("device_id",deviceId);
+  tokenRes=await fetch(tokenUrl,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code})});
+  token=await tokenRes.json();if(!tokenRes.ok||!token.access_token||token.state!==state)throw new Error("VK ID token exchange failed or state mismatch");
+ }else{
+  const form=new URLSearchParams({grant_type:"authorization_code",code,client_id:env[cfg.id],redirect_uri:redirectUri});
+  if(provider!=="yandex")form.set("client_secret",env[cfg.secret]);
+  if(provider!=="google")form.set("code_verifier",saved[1]);
+  tokenRes=await fetch(cfg.token,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:form});
+  token=await tokenRes.json();if(!tokenRes.ok||!token.access_token)throw new Error("OAuth token exchange failed: "+provider);
+ }
  let profile;
  if(provider==="google"){const r=await fetch(cfg.userinfo,{headers:{authorization:"Bearer "+token.access_token}});profile=await r.json();if(!r.ok||!profile.sub)throw new Error("Google profile failed")}
  if(provider==="yandex"){const r=await fetch(cfg.userinfo,{headers:{authorization:"OAuth "+token.access_token}});profile=await r.json();if(!r.ok||!profile.id)throw new Error("Yandex profile failed")}
- if(provider==="vk"){const r=await fetch(cfg.userinfo,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({access_token:token.access_token,client_id:env[cfg.id]})});profile=await r.json();if(!r.ok||!profile.user)throw new Error("VK profile failed");profile=profile.user}
+ if(provider==="vk"){const infoUrl=new URL(cfg.userinfo);infoUrl.searchParams.set("client_id",env[cfg.id]);const r=await fetch(infoUrl,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({access_token:token.access_token})});profile=await r.json();if(!r.ok||!profile.user)throw new Error("VK profile failed");profile=profile.user}
  const providerId=String(profile.sub||profile.id||profile.user_id||"");if(!providerId)throw new Error("OAuth provider returned no user ID");
  let linked=await env.DB.prepare("SELECT users.id,users.email,users.display_name,users.created_at FROM oauth_accounts JOIN users ON users.id=oauth_accounts.user_id WHERE oauth_accounts.provider=? AND oauth_accounts.provider_user_id=?").bind(provider,providerId).first();
  let user;
@@ -83,7 +90,7 @@ async function oauthCallback(request,env,provider){
 async function authRoute(request,env,path){
  const oauthMatch=path.match(/^\/api\/auth\/(google|yandex|vk)(?:\/callback)?$/);
  if(oauthMatch&&request.method==="GET"){const provider=oauthMatch[1];return path.endsWith("/callback")?oauthCallback(request,env,provider):oauthStart(request,env,provider)}
- if(path==="/api/auth/providers"&&request.method==="GET")return json({success:true,providers:Object.fromEntries(Object.entries(oauthProviders).map(([k,v])=>[k,Boolean(env[v.id]&&env[v.secret])]))});
+ if(path==="/api/auth/providers"&&request.method==="GET")return json({success:true,providers:Object.fromEntries(Object.entries(oauthProviders).map(([k,v])=>[k,Boolean(env[v.id]&&(k==="vk"||env[v.secret]))]))});
  if(path==="/api/auth/me"&&request.method==="GET"){const u=await currentSession(request,env);return json({success:true,user:u?publicUser(u):null})}
  if(path==="/api/auth/logout"&&request.method==="POST"){if(!sameOrigin(request))return json({error:"Недопустимый источник запроса"},403);const token=cookieValue(request,"__Host-wf_session");if(token)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(await sha256(token)).run();return new Response(JSON.stringify({success:true}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie("",0)}})}
  if((path==="/api/auth/register"||path==="/api/auth/login")&&request.method==="POST"){
