@@ -291,8 +291,8 @@ async function registerTelegramBot(env,origin) {
   {command:"help",description:"Помощь"}
  ]});
  await telegramApi(env.BOT_TOKEN2,"setChatMenuButton",{menu_button:{type:"web_app",text:"Открыть сайт",web_app:{url:TELEGRAM_APP_URL}}});
- await telegramApi(env.BOT_TOKEN2,"setMyDescription",{description:"Официальный бот ВЕБ/ФОРМА. — услуги по созданию сайтов, портфолио, ответы на вопросы и заявки прямо в Telegram."});
- await telegramApi(env.BOT_TOKEN2,"setMyShortDescription",{short_description:"Сайты, портфолио и заявки ВЕБ/ФОРМА. 🚀"});
+ await telegramApi(env.BOT_TOKEN2,"setMyDescription",{description:"👋 Добро пожаловать в ВЕБ/ФОРМА.! 💚\n\n✨ Здесь можно познакомиться с нашими услугами, посмотреть портфолио, задать вопрос и оставить заявку на создание сайта.\n\n🚀 Создаём сайты с характером — удобно, современно и с вниманием к деталям."});
+ await telegramApi(env.BOT_TOKEN2,"setMyShortDescription",{short_description:"💚 Сайты с характером. Услуги, портфолио и заявки 🚀"});
  return result;
 }
 
