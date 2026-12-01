@@ -313,6 +313,23 @@ body.telegram-webapp{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom
 body.telegram-webapp .bar{top:0;padding-top:env(safe-area-inset-top,0px)}
 body.telegram-webapp .auth-overlay{position:fixed}
 @media(max-width:520px){body.telegram-webapp .wrap{width:calc(100% - 28px)}}
+
+/* FAQ accordion: a clear animated chevron, with the answer unfolding below */
+.faq details{overflow:hidden}
+.faq details summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none}
+.faq details summary::-webkit-details-marker{display:none}
+.faq details summary:after{
+ content:""!important;display:block;flex:0 0 10px;width:10px;height:10px;
+ margin:0 4px 5px 12px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
+ background:none!important;transform:rotate(45deg);transition:transform .32s cubic-bezier(.22,1,.36,1)!important;
+}
+.faq details[open] summary:after{transform:rotate(225deg);background:none!important}
+.faq details .faq-answer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1)}
+.faq details .faq-answer-inner{min-height:0;overflow:hidden}
+.faq details.faq-expanded .faq-answer{grid-template-rows:1fr}
+.faq details .faq-answer p{padding-top:0}
+.faq details.faq-expanded .faq-answer p{padding-top:12px}
+
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body><a class="skip-link" href="#main">Перейти к содержимому</a><div class="glow" id="glow"></div>
@@ -347,7 +364,7 @@ body.telegram-webapp .auth-overlay{position:fixed}
 <section class="section" id="portfolio"><div class="wrap"><div class="head"><div><div class="eyebrow" data-t="portfolioEyebrow">ПОРТФОЛИО</div><h2 data-t="portfolioTitle">Работы, которые говорят сами.</h2></div><p class="intro" data-t="portfolioIntro">Здесь будут появляться проекты, добавленные в панели управления.</p></div><div class="portfolio-grid" id="portfolioGrid" aria-live="polite"><div class="portfolio-state" data-t="portfolioLoading">Загружаем проекты…</div></div></div></section>
 <section class="section" id="process"><div class="wrap"><div class="head"><div><div class="eyebrow" data-t="k2">ПРОЦЕСС</div><h2 data-t="hProcess">От идеи до запуска.</h2></div><p class="intro" data-t="introProcess">Понятные этапы, прозрачное общение и результат, который можно открыть на любом устройстве.</p></div><div class="steps"><div class="step reveal"><div class="num">01 / BRIEF</div><h3 data-t="p1">Знакомимся</h3><p data-t="pp1">Обсуждаем задачу, аудиторию и пожелания.</p></div><div class="step reveal"><div class="num">02 / DESIGN</div><h3 data-t="p2">Продумываем</h3><p data-t="pp2">Собираем структуру, стиль и визуальную концепцию.</p></div><div class="step reveal"><div class="num">03 / BUILD</div><h3 data-t="p3">Создаём</h3><p data-t="pp3">Разрабатываем страницы и проверяем адаптивность.</p></div><div class="step reveal"><div class="num">04 / LAUNCH</div><h3 data-t="p4">Запускаем</h3><p data-t="pp4">Публикуем сайт и проверяем, что всё работает.</p></div></div></div></section>
 <section class="section" id="about"><div class="wrap"><div class="feature reveal"><div><div class="eyebrow" data-t="k3">НАШ ПОДХОД</div><h3 data-t="aboutTitle">Не просто страница в интернете. Точка роста твоей идеи.</h3><p data-t="aboutText">Хороший сайт должен быть красивым, понятным и полезным. Мы уделяем внимание не только визуалу, но и логике: чтобы посетитель быстро находил нужное, а владелец мог получать обращения.</p><a class="btn primary" href="#contact" data-t="aboutCta">Начать обсуждение ↗</a></div><div class="preview"><div style="font-size:11px;letter-spacing:2px;color:#c5ff50">WEB / FORMA — DIGITAL STUDIO</div><div class="big" data-html="mock">Идеи<br>становятся<br><span>сайтами.</span></div><div class="line"></div></div></div></div></section>
-<section class="section"><div class="wrap faq"><div><div class="eyebrow" data-t="k4">FAQ</div><h2 data-t="faqTitle">Частые вопросы.</h2><p class="intro" data-t="faqIntro">Коротко о том, что обычно важно перед стартом.</p></div><div>
+<section class="section" id="faq"><div class="wrap faq"><div><div class="eyebrow" data-t="k4">FAQ</div><h2 data-t="faqTitle">Частые вопросы.</h2><p class="intro" data-t="faqIntro">Коротко о том, что обычно важно перед стартом.</p></div><div>
 <details><summary data-t="q1">Сколько стоит создание сайта?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a1">Стоимость зависит от количества страниц, функций и сложности дизайна. Опишешь задачу — обсудим подходящий объём и оценку.</p></div></div></details>
 <details><summary data-t="q2">Сайт будет работать на телефоне?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a2">Да, страницы проектируются адаптивно для смартфонов, планшетов и компьютеров.</p></div></div></details>
 <details><summary data-t="q3">Можно ли потом обновлять сайт?</summary><div class="faq-answer"><div class="faq-answer-inner"><p data-t="a3">Да. Возможность дальнейшего редактирования и нужные инструменты можно предусмотреть при разработке.</p></div></div></details>
