@@ -147,16 +147,25 @@ function telegramMenu() {
  ]};
 }
 const TELEGRAM_FAQ_ITEMS = [
- {question:"💳 <b>Сколько стоит сайт?</b>",answer:"Стоимость зависит от типа сайта, количества страниц и нужных функций. После обсуждения задачи подготовим понятное предложение."},
- {question:"⏱ <b>Сколько длится разработка?</b>",answer:"Срок зависит от объёма проекта. Небольшой сайт можно подготовить быстрее, а сложный проект требует больше времени. Срок согласуем заранее."},
- {question:"📱 <b>Будет ли сайт работать на телефоне?</b>",answer:"Да! Мы делаем адаптивную версию, чтобы сайт удобно открывался на смартфонах, планшетах и компьютерах."},
- {question:"🚀 <b>Как заказать сайт?</b>",answer:"Нажми «Оставить заявку» в меню бота и ответь на несколько вопросов. Мы получим описание и свяжемся с тобой в Telegram."}
+ {summary:"💳 Сколько стоит сайт?",answer:"Стоимость зависит от типа сайта, количества страниц и нужных функций. После обсуждения задачи подготовим понятное предложение."},
+ {summary:"⏱ Сколько длится разработка?",answer:"Срок зависит от объёма проекта. Небольшой сайт можно подготовить быстрее, а сложный проект требует больше времени. Срок согласуем заранее."},
+ {summary:"📱 Будет ли сайт работать на телефоне?",answer:"Да! Мы делаем адаптивную версию, чтобы сайт удобно открывался на смартфонах, планшетах и компьютерах."},
+ {summary:"🚀 Как заказать сайт?",answer:"Нажми «Оставить заявку» в меню бота и ответь на несколько вопросов. Мы получим описание и свяжемся с тобой в Telegram."}
 ];
-function telegramFaqKeyboard() {
- return {inline_keyboard:[[{text:"🏠 Главное меню",callback_data:"faq_home"}]]};
+function telegramFaqRichMessage() {
+ return {blocks:[
+  {type:"heading",text:"❓ Частые вопросы",size:2},
+  {type:"paragraph",text:"Нажми на вопрос, чтобы раскрыть ответ:"},
+  ...TELEGRAM_FAQ_ITEMS.map(item=>({type:"details",summary:item.summary,blocks:[{type:"paragraph",text:item.answer}]}))
+ ]};
 }
-function telegramFaqText() {
- return "❓ <b>Частые вопросы</b>\n\n"+TELEGRAM_FAQ_ITEMS.map(item=>item.question+"\n<blockquote expandable>"+item.answer+"</blockquote>").join("\n\n");
+async function telegramEditRich(env,message,richMessage,replyMarkup=telegramMenu()) {
+ return telegramApi(env.BOT_TOKEN2,"editMessageText",{
+  chat_id:message.chat.id,
+  message_id:message.message_id,
+  rich_message:richMessage,
+  reply_markup:replyMarkup
+ });
 }
 async function telegramSend(env,chatId,text,extra={}) {
  return telegramApi(env.BOT_TOKEN2,"sendMessage",{chat_id:chatId,text,parse_mode:"HTML",reply_markup:telegramMenu(),...extra});
@@ -240,7 +249,7 @@ async function handleTelegramWebhook(request,env) {
    if(data==="services")return await telegramEdit(env,message,"🧩 <b>Услуги ВЕБ/ФОРМА.</b>\n\n• Лендинги и сайты-визитки\n• Корпоративные сайты\n• Интернет-магазины\n• Дизайн и адаптация под телефон\n• Формы заявок и интеграции\n\nРасскажи о задаче — подберём подходящее решение.");
    if(data==="portfolio")return await telegramShowPortfolio(env,chatId,message);
    if(data==="order")return await telegramBeginOrder(env,chatId,message);
-   if(data==="faq"||data==="faq_back")return await telegramEdit(env,message,telegramFaqText(),telegramFaqKeyboard());
+   if(data==="faq")return await telegramEditRich(env,message,telegramFaqRichMessage(),{inline_keyboard:[[{text:"🏠 Главное меню",callback_data:"faq_home"}]]});
    if(data==="faq_home")return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
    if(data==="contact")return await telegramEdit(env,message,"📨 <b>Связаться с ВЕБ/ФОРМА.</b>\n\nОставь заявку прямо здесь — мы ответим в Telegram. Или открой сайт и воспользуйся формой обратной связи.");
    return await telegramEdit(env,message,"Главное меню ВЕБ/ФОРМА. 👇");
