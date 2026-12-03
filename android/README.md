@@ -1,16 +1,20 @@
 # ВЕБ/ФОРМА для Android
 
-Нативная Android-оболочка сайта ВЕБ/ФОРМА.
+Нативное Android-приложение с нижней навигацией, главной страницей, портфолио, формой заявки и профилем. Данные портфолио и отправка заявок используют API сайта ВЕБ/ФОРМА.
 
-## Сборка APK
-Откройте каталог `android` в Android Studio или выполните:
+## Тестовая сборка
 
-```bash
-gradle assembleDebug
-```
+В GitHub Actions запускается workflow **Build ВЕБ-ФОРМА apps**. Debug APK доступен в artifacts запуска.
 
-APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
+## Релиз для RuStore
 
-GitHub Actions автоматически собирает debug APK при изменениях в `android/` и прикладывает его как artifact к запуску workflow.
+Для релизной подписи создай собственный keystore и добавь в Settings → Secrets and variables → Actions следующие GitHub Actions secrets:
 
-Перед публикацией в RuStore потребуется release-сборка, подпись собственным ключом, проверка правил магазина и тестирование на реальном устройстве.
+- `ANDROID_KEYSTORE_BASE64` — содержимое keystore в Base64;
+- `ANDROID_KEYSTORE_PASSWORD` — пароль keystore;
+- `ANDROID_KEY_ALIAS` — alias ключа;
+- `ANDROID_KEY_PASSWORD` — пароль ключа.
+
+Не добавляй keystore или пароли в репозиторий и не отправляй их в чат. После добавления secrets запусти workflow вручную. Он соберёт подписанные APK и AAB. Для RuStore используй релизный файл и проверь актуальные требования площадки перед отправкой.
+
+Версия приложения: 1.1.0 (versionCode 2).
